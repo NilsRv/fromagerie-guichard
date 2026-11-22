@@ -1,4 +1,11 @@
-import { lazy, Suspense, useCallback, useState } from "react";
+import {
+  lazy,
+  Suspense,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 import { getProduct } from "./catalog";
 import { collectionPaths, seasonalProducts } from "./routes";
 import { useShopNavigation } from "./hooks/useShopNavigation";
@@ -8,6 +15,7 @@ import { Header } from "./components/Header";
 import Footer from "./components/Footer";
 import Home from "./pages/Home";
 import { Cart } from "./components/Cart";
+import { CartToast } from "./components/CartToast";
 import { DottedLink, NavigationProvider } from "./components/ui";
 import { Catalog, About, Contact, Info } from "./pages/Pages";
 import { SeasonalPage } from "./pages/Seasonal";
@@ -17,11 +25,53 @@ const CheckoutPage = lazy(() => import("./pages/Checkout"));
 const Admin = lazy(() => import("./pages/Admin"));
 export default function App() {
   const { path, navigate } = useShopNavigation();
-  const { cart, setCart, add, addMany } = useCart();
+  const { cart, setCart, add: addItem, addMany: addItems } = useCart();
   const [cartOpen, setCartOpen] = useState(false);
+  const [recentItems, setRecentItems] = useState([]);
+  const [cartNotice, setCartNotice] = useState(null);
+  const noticeId = useRef(0);
+  const add = useCallback(
+    (product, option, quantity = 1, customization) => {
+      addItem(product, option, quantity, customization);
+      const items = [{ id: product.id, option, quantity, customization }];
+      setRecentItems(items);
+      setCartNotice({ id: ++noticeId.current, items, path });
+    },
+    [addItem, path],
+  );
+  const addMany = useCallback(
+    (entries) => {
+      addItems(entries);
+      const items = entries.map(
+        ({ product, option, quantity = 1, customization }) => ({
+          id: product.id,
+          option,
+          quantity,
+          customization,
+        }),
+      );
+      setRecentItems(items);
+      setCartNotice({ id: ++noticeId.current, items, path });
+    },
+    [addItems, path],
+  );
+  useEffect(() => {
+    setCartNotice(null);
+    setRecentItems([]);
+  }, [path]);
   const [checkoutDraft, setCheckoutDraft] = useState({});
-  const openCart = useCallback(() => setCartOpen(true), []);
-  const closeCart = useCallback(() => setCartOpen(false), []);
+  const openCart = useCallback(() => {
+    setCartNotice(null);
+    setCartOpen(true);
+  }, []);
+  const dismissNotice = useCallback(() => {
+    setCartNotice(null);
+    setRecentItems([]);
+  }, []);
+  const closeCart = useCallback(() => {
+    setCartOpen(false);
+    setRecentItems([]);
+  }, []);
   usePageMetadata(path);
   const type = path.slice(1);
   const selectedProduct = path.startsWith("/produit/")
@@ -114,7 +164,22 @@ export default function App() {
         )}
       </main>
       <Footer />
-      {cartOpen && <Cart cart={cart} setCart={setCart} onClose={closeCart} />}
+      {cartNotice?.path === path && !cartOpen && (
+        <CartToast
+          key={cartNotice.id}
+          items={cartNotice.items}
+          onDismiss={dismissNotice}
+          onCart={openCart}
+        />
+      )}
+      {cartOpen && (
+        <Cart
+          cart={cart}
+          setCart={setCart}
+          onClose={closeCart}
+          recentItems={recentItems}
+        />
+      )}
     </NavigationProvider>
   );
 }

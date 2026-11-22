@@ -109,13 +109,15 @@ try {
       .getByRole("button", { name: "Ajouter au panier", exact: true })
       .click();
     assert.match(
-      await page.locator(".plateau-status").innerText(),
+      await page
+        .locator(".cart-line[data-recent] .cart-line-format")
+        .innerText(),
       new RegExp(option),
     );
+    await page.keyboard.press("Escape");
+    await page.locator(".cart-dialog").waitFor({ state: "detached" });
   }
-  await page
-    .getByRole("button", { name: "Voir mon panier", exact: true })
-    .click();
+  await page.getByRole("button", { name: /^Ouvrir le panier/ }).click();
   assert.equal(await page.locator(".cart-line").count(), 3);
   await page
     .getByRole("button", { name: "Vider le panier", exact: true })

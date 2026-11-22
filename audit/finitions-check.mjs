@@ -31,19 +31,19 @@ try {
       .getByRole("button", { name: "Ajouter au panier", exact: true })
       .click();
     await page
-      .getByRole("button", { name: "Voir mon panier", exact: true })
+      .getByRole("button", { name: "Voir le panier", exact: true })
       .click();
+    await page.locator(".cart-dialog").waitFor();
     assert.equal(await page.locator(".quantity > span").innerText(), "1");
     await page.keyboard.press("Escape");
-    await page
-      .getByRole("button", { name: "Ajouter un autre plateau", exact: true })
-      .click();
+    await page.locator(".cart-dialog").waitFor({ state: "detached" });
     await page
       .getByRole("button", { name: "Ajouter au panier", exact: true })
       .click();
     await page
-      .getByRole("button", { name: "Voir mon panier", exact: true })
+      .getByRole("button", { name: "Voir le panier", exact: true })
       .click();
+    await page.locator(".cart-dialog").waitFor();
     assert.equal(await page.locator(".quantity > span").innerText(), "2");
     assert.match(await page.locator(".cart-total").innerText(), /120/);
     await page

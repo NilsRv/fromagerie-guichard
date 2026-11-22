@@ -623,3 +623,24 @@ html {
     margin-top: 0;
   }
 }
+
+.cart-add-announcement {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.cart-line[data-recent] {
+  background-color: #513a3108;
+  animation: cart-added 1.8s ease-out both;
+}
+@keyframes cart-added {
+  from {
+    background-color: #513a3112;
+  }
+  to {
+    background-color: transparent;
+  }
+}

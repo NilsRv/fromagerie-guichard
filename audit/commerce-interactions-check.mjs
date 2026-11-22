@@ -64,12 +64,14 @@ try {
           "none",
         );
         await button("Ajouter Pâte de coing au panier").click();
+        await button("Voir le panier").click();
         await page.locator(".cart-dialog").waitFor();
         assert.equal(await page.locator(".quantity > span").innerText(), "1");
         await closeCart();
         if (width >= 751)
           await page.locator(".selection-product").first().hover();
         await button("Ajouter Pâte de coing au panier").click();
+        await button("Voir le panier").click();
         assert.equal(await page.locator(".quantity > span").innerText(), "2");
         await closeCart(true);
 
@@ -103,7 +105,8 @@ try {
         await page.getByRole("checkbox", { name: /Charcuterie/ }).check();
         await notes.fill("Allergie aux noix. Sans bleu.");
         await button("Ajouter au panier").click();
-        await button("Voir mon panier").click();
+        await button("Voir le panier").click();
+        await page.locator(".cart-dialog").waitFor();
         const plateauLine = (await storedCart())[0];
         assert.match(await page.locator(".cart-total").innerText(), /40/);
         if (width >= 751) await page.locator(".cart-line").first().hover();
@@ -131,7 +134,7 @@ try {
         );
         await page.reload();
         assert.equal(await button("Ajouter au panier").isDisabled(), true);
-        assert.equal(await page.locator(".plateau-status").innerText(), "");
+        assert.equal(await page.locator(".cart-dialog").count(), 0);
         const full = Array.from({ length: MAX_CART_LINES }, (_, index) => ({
           ...defaultLine,
           quantity: 1,
@@ -168,17 +171,28 @@ try {
         );
         assert.match(await page.locator(".plateau-price").innerText(), /21,70/);
         await button("Ajouter au panier").click();
+        await button("Voir le panier").click();
         await page.locator(".cart-dialog").waitFor();
         const racletteLines = await storedCart();
         assert.equal(racletteLines.length, 2);
         await closeCart();
-        await button("Voir mon panier").click();
+        await page.locator(".cart-button").click();
         assert.deepEqual(
           await page.locator(".quantity > span").allTextContents(),
           ["1", "1"],
         );
         await closeCart();
-        await button("Composer une autre sélection").click();
+        assert.equal(
+          await page
+            .getByRole("spinbutton", {
+              name: "Portions de Nature",
+              exact: true,
+            })
+            .inputValue(),
+          "2",
+        );
+        for (const input of await page.getByRole("spinbutton").all())
+          await input.fill("0");
         assert.equal(
           await page
             .getByRole("spinbutton")
@@ -216,7 +230,8 @@ try {
           .getByRole("radio", { name: "6 personnes", exact: true })
           .check();
         await button("Ajouter au panier").click();
-        await button("Voir mon panier").click();
+        await button("Voir le panier").click();
+        await page.locator(".cart-dialog").waitFor();
         const fondueLine = (await storedCart())[0];
         assert.equal(fondueLine.customization.people, 6);
         assert.match(await page.locator(".cart-total").innerText(), /54/);

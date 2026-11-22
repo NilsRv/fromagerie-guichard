@@ -1,10 +1,6 @@
 import { RaclettePurchaseForm } from "./RaclettePurchaseForm";
 import { OccasionChoices, MealPreferences } from "./MealPreferences";
-import {
-  lineUnitPrice,
-  hasUnpricedExtra,
-  sameCartLine,
-} from "../domain/customization";
+import { lineUnitPrice, hasUnpricedExtra } from "../domain/customization";
 import { useState } from "react";
 import { FormatOption } from "./FormatOption";
 import { PurchaseActions } from "./PurchaseActions";
@@ -19,7 +15,7 @@ export function ProductPurchaseForm(props) {
     <StandardProductPurchaseForm {...props} />
   );
 }
-function StandardProductPurchaseForm({ product, cart, onAdd, onCart }) {
+function StandardProductPurchaseForm({ product, cart, onAdd }) {
   const people = product.id === "plateau";
   const seasonal = product.id === "fondue";
   const configurable = people || seasonal;
@@ -32,19 +28,8 @@ function StandardProductPurchaseForm({ product, cart, onAdd, onCart }) {
   });
   function changeCustomization(value) {
     setCustomization(value);
-    setAddedOption(null);
   }
   const [option, setOption] = useState(product.options[0]);
-  const [addedOption, setAddedOption] = useState(null);
-  const added =
-    addedOption === option &&
-    cart.some((line) =>
-      sameCartLine(line, {
-        id: product.id,
-        option,
-        ...(configurable ? { customization } : {}),
-      }),
-    );
   const price = lineUnitPrice({
     id: product.id,
     option,
@@ -60,13 +45,8 @@ function StandardProductPurchaseForm({ product, cart, onAdd, onCart }) {
     ) !== cart;
   function submit(e) {
     e.preventDefault();
-    if (added) {
-      onCart();
-      return;
-    }
     if (!canAdd) return;
     onAdd(product, option, 1, configurable ? customization : undefined);
-    setAddedOption(option);
   }
   return (
     <form className="plateau-form" onSubmit={submit}>
@@ -134,7 +114,6 @@ function StandardProductPurchaseForm({ product, cart, onAdd, onCart }) {
               checked={option === value}
               onChange={() => {
                 setOption(value);
-                setAddedOption(null);
               }}
               occasion={seasonal}
             />
@@ -197,30 +176,12 @@ function StandardProductPurchaseForm({ product, cart, onAdd, onCart }) {
           Supplément charcuterie en plus, à confirmer par la boutique.
         </p>
       )}
-      {!canAdd && !added && (
+      {!canAdd && (
         <p className="meal-price-note" role="status">
           Votre panier a atteint sa limite pour cette sélection.
         </p>
       )}
-      <PurchaseActions
-        added={added}
-        disabled={!canAdd}
-        onReset={() => setAddedOption(null)}
-        message={
-          people
-            ? `Plateau pour ${option} ajouté.`
-            : seasonal
-              ? `Fondue ${option.toLocaleLowerCase("fr-FR")} pour ${customization.people} personnes ajoutée.`
-              : `${option} ajouté au panier.`
-        }
-        resetLabel={
-          people
-            ? "Ajouter un autre plateau"
-            : seasonal
-              ? "Ajouter une autre fondue"
-              : "Ajouter un autre format"
-        }
-      />
+      <PurchaseActions disabled={!canAdd} />
     </form>
   );
 }

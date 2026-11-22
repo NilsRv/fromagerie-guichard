@@ -178,28 +178,6 @@
 .plateau-add:hover {
   background: #3e2d25;
 }
-.plateau-status {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  min-height: 44px;
-  padding-top: 12px;
-  font-size: 12px;
-}
-.plateau-status > span,
-.plateau-status > button {
-  display: inline-flex;
-  gap: 8px;
-  align-items: center;
-}
-.plateau-status > button {
-  color: var(--ink);
-  font-size: 12px;
-  padding: 5px 0;
-  border-bottom: 1px dotted currentColor;
-}
 .plateau-accordions {
   margin-top: 12px;
 }
@@ -366,9 +344,6 @@
   .plateau-add {
     min-height: 60px;
   }
-  .plateau-status {
-    font-size: 12px;
-  }
   .plateau-more {
     align-items: stretch;
     flex-direction: column;
@@ -415,13 +390,6 @@
   gap: 0;
   height: 100%;
 }
-.plateau-add.is-added {
-  background: #e7e2d5;
-  color: var(--ink);
-}
-.plateau-add.is-added:hover {
-  background: #ded7c7;
-}
 .plateau-thumbnails > button {
   min-width: 44px;
 }
@@ -465,13 +433,6 @@
   }
   .plateau-format > span {
     min-height: 48px;
-  }
-  .plateau-status {
-    min-height: 64px;
-    align-content: start;
-  }
-  .plateau-status > button {
-    min-height: 28px;
   }
   .plateau-accordions {
     margin-top: 8px;
@@ -746,4 +707,13 @@
 
 .plateau-format-copy > span {
   font: inherit;
+}
+
+.purchase-actions {
+  padding-bottom: 44px;
+}
+@media (max-width: 750px) {
+  .purchase-actions {
+    padding-bottom: 64px;
+  }
 }

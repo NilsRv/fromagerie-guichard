@@ -7,14 +7,7 @@ import { Link, Photo } from "./ui";
 import { QuantitySelect } from "./QuantitySelect";
 import { formatPrice } from "../catalog";
 
-export function QuickShop({
-  product: p,
-  trigger,
-  cart,
-  onAdd,
-  onCart,
-  onClose,
-}) {
+export function QuickShop({ product: p, trigger, cart, onAdd, onClose }) {
   const dialog = useRef(null);
   const timer = useRef(null);
   const closing = useRef(false);
@@ -75,7 +68,6 @@ export function QuickShop({
     if (closing.current || !canAdd) return;
     close(() => {
       onAdd(p, option, amount);
-      onCart();
     });
   }
   return createPortal(

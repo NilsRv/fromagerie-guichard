@@ -49,8 +49,9 @@ try {
       .getByRole("button", { name: "Ajouter au panier", exact: true })
       .click();
     await page
-      .getByRole("button", { name: "Voir mon panier", exact: true })
+      .getByRole("button", { name: "Voir le panier", exact: true })
       .click();
+    await page.locator(".cart-dialog").waitFor();
     assert.match(await page.locator(".cart-total").innerText(), /16/);
     await page.close();
   }

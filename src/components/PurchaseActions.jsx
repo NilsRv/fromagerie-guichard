@@ -1,36 +1,17 @@
-import { Check, Plus } from "lucide-react";
+import { Plus } from "lucide-react";
 
-export function PurchaseActions({
-  added,
-  disabled = false,
-  message,
-  resetLabel,
-  onReset,
-}) {
+export function PurchaseActions({ disabled = false }) {
   return (
-    <>
+    <div className="purchase-actions">
       <button
-        className={`plateau-add${added ? " is-added" : ""}`}
+        className="plateau-add"
         type="submit"
-        disabled={disabled && !added}
+        disabled={disabled}
+        onClick={(event) => event.currentTarget.focus({ preventScroll: true })}
       >
-        {added ? "Voir mon panier" : "Ajouter au panier"}
-        {added ? <Check size={20} /> : <Plus size={20} />}
+        Ajouter au panier
+        <Plus size={20} aria-hidden="true" />
       </button>
-      <div className="plateau-status" role="status" aria-live="polite">
-        {added && (
-          <>
-            <span>
-              <Check size={15} />
-              {message}
-            </span>
-            <button type="button" onClick={onReset}>
-              {resetLabel}
-              <Plus size={15} />
-            </button>
-          </>
-        )}
-      </div>
-    </>
+    </div>
   );
 }

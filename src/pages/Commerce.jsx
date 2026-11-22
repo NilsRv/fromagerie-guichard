@@ -36,8 +36,8 @@ function CatalogCard({ product: p, cart, onAdd, onCart, onQuickShop }) {
             onClick={(e) => {
               if (cut) onQuickShop(p, e.currentTarget);
               else {
-                if (!atLimit) onAdd(p, p.options[0]);
-                onCart();
+                if (atLimit) onCart();
+                else onAdd(p, p.options[0]);
               }
             }}
           >
@@ -90,7 +90,6 @@ export function ProductList({ items, cart, onAdd, onCart }) {
           trigger={trigger.current}
           cart={cart}
           onAdd={onAdd}
-          onCart={onCart}
           onClose={() => setQuickProduct(null)}
         />
       )}

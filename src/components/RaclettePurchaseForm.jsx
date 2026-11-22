@@ -3,17 +3,16 @@ import { useState } from "react";
 import { Minus, Plus } from "lucide-react";
 import { formatPrice } from "../catalog";
 import { addCartItems } from "../domain/cart";
-import { selectionTotal, sameCartLine } from "../domain/customization";
+import { selectionTotal } from "../domain/customization";
 import { MealPreferences } from "./MealPreferences";
 import { MealHelp } from "./MealHelp";
 import { PurchaseActions } from "./PurchaseActions";
 
-export function RaclettePurchaseForm({ product, cart, onAddMany, onCart }) {
+export function RaclettePurchaseForm({ product, cart, onAddMany }) {
   const [portions, setPortions] = useState(() =>
     Object.fromEntries(product.options.map((option) => [option, 0])),
   );
   const [preferences, setPreferences] = useState({ extras: [], comment: "" });
-  const [addedSelection, setAddedSelection] = useState(null);
   const selected = product.options.filter((option) => portions[option] > 0);
   const entries = selected.map((option, index) => ({
     product,
@@ -37,26 +36,6 @@ export function RaclettePurchaseForm({ product, cart, onAddMany, onCart }) {
     })),
   );
   const canAdd = entries.length > 0 && addCartItems(cart, entries) !== cart;
-  const signature = JSON.stringify([portions, preferences.extras]);
-  const added =
-    addedSelection === signature &&
-    entries.length > 0 &&
-    entries.every((entry) =>
-      cart.some((line) =>
-        sameCartLine(line, {
-          id: product.id,
-          option: entry.option,
-          customization: entry.customization,
-        }),
-      ),
-    );
-  function resetSelection() {
-    setPortions(
-      Object.fromEntries(product.options.map((option) => [option, 0])),
-    );
-    setPreferences({ extras: [], comment: "" });
-    setAddedSelection(null);
-  }
   function setCount(option, count) {
     setPortions((current) => ({
       ...current,
@@ -65,14 +44,8 @@ export function RaclettePurchaseForm({ product, cart, onAddMany, onCart }) {
   }
   function submit(event) {
     event.preventDefault();
-    if (added) {
-      onCart();
-      return;
-    }
     if (!canAdd) return;
     onAddMany(entries);
-    setAddedSelection(signature);
-    onCart();
   }
   return (
     <form className="plateau-form raclette-composer" onSubmit={submit}>
@@ -154,19 +127,13 @@ export function RaclettePurchaseForm({ product, cart, onAddMany, onCart }) {
             Supplément charcuterie en plus, à confirmer par la boutique.
           </p>
         )}
-        {entries.length > 0 && !canAdd && !added && (
+        {entries.length > 0 && !canAdd && (
           <p className="meal-price-note" role="status">
             Le panier est plein. Ajustez votre sélection avant d’ajouter ces
             portions.
           </p>
         )}
-        <PurchaseActions
-          added={added}
-          disabled={!canAdd}
-          message="Sélection ajoutée au panier."
-          resetLabel="Composer une autre sélection"
-          onReset={resetSelection}
-        />
+        <PurchaseActions disabled={!canAdd} />
       </div>
     </form>
   );

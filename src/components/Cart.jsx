@@ -6,21 +6,38 @@ import {
   accompanimentLabels,
   selectionFormat,
   lineTotal,
+  sameCartLine,
 } from "../domain/customization";
 import { MAX_QUANTITY } from "../domain/constants";
 import { changeCartComment, changeCartQuantity } from "../domain/cart";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { X, Plus, Minus, Pencil } from "lucide-react";
 import { getProduct, formatPrice } from "../catalog";
 import { CartNotesPopover } from "./CartNotesPopover";
 import { MealHelp } from "./MealHelp";
 import { Dialog } from "./Dialog";
 import { Photo, useNavigate } from "./ui";
-export function Cart({ cart, setCart, onClose }) {
+export function Cart({ cart, setCart, onClose, recentItems = [] }) {
   const navigate = useNavigate();
+  const announcementId = useId();
   const [editing, setEditing] = useState(null);
   const [closing, setClosing] = useState(false);
   const closeTimer = useRef(null);
+  const list = useRef(null);
+  useEffect(() => {
+    if (!recentItems.length) return;
+    const frame = requestAnimationFrame(() => {
+      const container = list.current;
+      const line = container?.querySelector('[data-recent="true"]');
+      if (!line) return;
+      container.scrollTop +=
+        line.getBoundingClientRect().top -
+        container.getBoundingClientRect().top -
+        16;
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [recentItems]);
+
   useEffect(() => () => clearTimeout(closeTimer.current), []);
   function close(afterClose) {
     if (closeTimer.current) return;
@@ -55,6 +72,7 @@ export function Cart({ cart, setCart, onClose }) {
   return (
     <Dialog
       label="Votre panier"
+      describedBy={recentItems.length ? announcementId : undefined}
       onClose={close}
       className={`cart-dialog${closing ? " is-closing" : ""}${cart.length ? " is-selection" : ""}`}
     >
@@ -88,10 +106,24 @@ export function Cart({ cart, setCart, onClose }) {
         </div>
       ) : (
         <>
-          <div className="cart-lines">
+          <div className="cart-lines" ref={list}>
+            <span
+              id={announcementId}
+              className="cart-add-announcement"
+              role="status"
+              aria-live="polite"
+            >
+              {recentItems.length > 0 &&
+                (recentItems.length === 1
+                  ? `Ajouté au panier : ${selectionName(recentItems[0])}.`
+                  : "Votre sélection a été ajoutée au panier.")}
+            </span>
             {lines.map((x, i) => (
               <div
                 className="cart-line"
+                data-recent={
+                  recentItems.some((item) => sameCartLine(x, item)) || undefined
+                }
                 key={x.id + x.option + JSON.stringify(x.customization)}
               >
                 <Photo

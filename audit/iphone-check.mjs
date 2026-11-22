@@ -94,8 +94,9 @@ for (const engine of ["webkit", "chromium"]) {
         .getByRole("button", { name: "Ajouter au panier", exact: true })
         .tap();
       await page
-        .getByRole("button", { name: "Voir mon panier", exact: true })
-        .tap();
+        .getByRole("button", { name: "Voir le panier", exact: true })
+        .click();
+      await page.locator(".cart-dialog").waitFor();
       assert.match(await page.locator(".cart-total").innerText(), /60/);
       await page
         .getByRole("button", { name: "Fermer le panier", exact: true })

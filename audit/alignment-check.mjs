@@ -18,8 +18,9 @@ try {
         .getByRole("button", { name: "Ajouter au panier", exact: true })
         .click();
       await page
-        .getByRole("button", { name: "Voir mon panier", exact: true })
+        .getByRole("button", { name: "Voir le panier", exact: true })
         .click();
+      await page.locator(".cart-dialog").waitFor();
       assert.match(
         await page.locator(".cart-lines").innerText(),
         new RegExp(p.options.at(-1)),

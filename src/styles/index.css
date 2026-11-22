@@ -2,6 +2,7 @@
 @import "./fonts.css";
 @import "./base.css";
 @import "./cart.css";
+@import "./cart-toast.css";
 @import "./checkout.css";
 @import "./home-layout.css";
 @import "./footer.css";
