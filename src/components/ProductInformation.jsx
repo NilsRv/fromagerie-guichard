@@ -17,8 +17,8 @@ export function ProductInformation({ product }) {
         </AnimatedDetails>
         <AnimatedDetails title="Votre retrait en boutique">
           <p>
-            Au 18 rue Guichard, à Cachan. Prévoyez au moins deux jours. La
-            boutique vous appelle pour confirmer{" "}
+            Au 18 rue Guichard, à Cachan. Prévoyez une demi-journée complète de
+            préparation. La boutique vous appelle pour confirmer{" "}
             {plateau ? "la composition et le" : "les produits, le prix et le"}{" "}
             créneau souhaité.
           </p>

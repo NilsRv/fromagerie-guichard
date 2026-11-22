@@ -29,7 +29,7 @@
   place-items: center;
   width: 20px;
   height: 20px;
-  border: 1px dotted #a49687;
+  border: var(--dot-border);
   border-radius: 50%;
   font:
     400 11px/1 Poppins,

@@ -8,7 +8,7 @@ import {
   useState,
 } from "react";
 
-export function MealHelp({ label, children }) {
+export function MealHelp({ label, children, tabIndex }) {
   const [open, setOpen] = useState(false);
   const [position, setPosition] = useState(null);
   const root = useRef(null);
@@ -101,7 +101,11 @@ export function MealHelp({ label, children }) {
         hide();
     };
     const escape = (event) => {
-      if (event.key === "Escape") hide();
+      if (event.key === "Escape") {
+        event.preventDefault();
+        event.stopPropagation();
+        hide();
+      }
     };
     document.addEventListener("pointerdown", dismiss);
     document.addEventListener("keydown", escape);
@@ -125,6 +129,7 @@ export function MealHelp({ label, children }) {
     >
       <button
         type="button"
+        tabIndex={tabIndex}
         className="occasion-help-button"
         aria-label={label}
         aria-describedby={open ? id : undefined}

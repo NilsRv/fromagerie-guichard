@@ -1,0 +1,85 @@
+import { useEffect, useRef, useState } from "react";
+
+export function useDiscount(cart, initialCode = "") {
+  const [code, setCode] = useState(initialCode);
+  const [input, setInput] = useState(initialCode);
+  const [quote, setQuote] = useState(null);
+  const [error, setError] = useState("");
+  const [loading, setLoading] = useState(Boolean(initialCode));
+  const [attempt, setAttempt] = useState(0);
+  const controller = useRef(null);
+  const cartKey = JSON.stringify(cart);
+  useEffect(() => {
+    controller.current?.abort();
+    if (!code) {
+      setQuote(null);
+      setLoading(false);
+      return;
+    }
+    const request = new AbortController();
+    controller.current = request;
+    setLoading(true);
+    setError("");
+    setQuote(null);
+    fetch("/api/discounts/quote", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ code, items: JSON.parse(cartKey) }),
+      signal: AbortSignal.any([request.signal, AbortSignal.timeout(15000)]),
+    })
+      .then(async (response) => {
+        const result = await response.json();
+        if (!response.ok)
+          throw new Error(result.message || "Impossible de vérifier ce code.");
+        if (!request.signal.aborted) setQuote({ ...result, cartKey });
+      })
+      .catch((error) => {
+        if (request.signal.aborted) return;
+        setError(
+          error.message === "Failed to fetch"
+            ? "Connexion interrompue. Réessayez."
+            : error.message,
+        );
+        setCode("");
+      })
+      .finally(() => {
+        if (!request.signal.aborted) setLoading(false);
+      });
+    return () => request.abort();
+  }, [code, cartKey, attempt]);
+  return {
+    input,
+    setInput,
+    error,
+    code: quote?.cartKey === cartKey ? quote.code : "",
+    quote: quote?.cartKey === cartKey ? quote : null,
+    loading: loading || Boolean(code && quote?.cartKey !== cartKey),
+    apply() {
+      const next = input.trim().toUpperCase();
+      if (!next) {
+        setError("Indiquez votre code.");
+        return;
+      }
+      setInput(next);
+      setError("");
+      setLoading(true);
+      setQuote(null);
+      setCode(next);
+      setAttempt((value) => value + 1);
+    },
+    refresh() {
+      if (!code) return;
+      setLoading(true);
+      setQuote(null);
+      setAttempt((value) => value + 1);
+    },
+    remove() {
+      controller.current?.abort();
+      setCode("");
+      setInput("");
+      setQuote(null);
+      setError("");
+      setLoading(false);
+    },
+  };
+}

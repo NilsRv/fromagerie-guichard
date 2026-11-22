@@ -35,4 +35,5 @@ export const publicRoutes = new Set([
   ...navigationLinks.map(([path]) => path),
   "/informations",
   "/gestion",
+  "/commande",
 ]);

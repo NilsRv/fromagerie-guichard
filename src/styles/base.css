@@ -7,6 +7,8 @@
   --cream: #f3f2e9;
   --muted: #766b61;
   --line: #dcd1c3;
+  --dot-color: #bfb3a4;
+  --dot-border: 2px dotted var(--dot-color);
   --chip-font-size: 17px;
   --serif: "Sorts Mill Goudy", Georgia, serif;
   --yellow: #edc557;

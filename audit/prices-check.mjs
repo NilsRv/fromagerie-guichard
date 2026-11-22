@@ -1,3 +1,4 @@
+import { demoCheckout } from "../tests/fixtures/checkout.js";
 import { launchBrowser } from "../tests/helpers/browser.mjs";
 import assert from "node:assert/strict";
 import { products, formatPrice } from "../src/catalog.js";
@@ -58,9 +59,11 @@ try {
       const now = new Date("2026-10-09T12:00:00Z");
       const r = validateOrder(
         {
+          ...demoCheckout,
           requestId: "12345678-abcd-abcd-abcd-123456789012",
           name: "Client test",
           phone: "0612345678",
+          email: "client@example.test",
           date: "2026-10-13",
           slot: "Matin",
           note: "",

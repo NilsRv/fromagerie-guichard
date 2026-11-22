@@ -297,38 +297,6 @@
   text-decoration: underline;
   text-underline-offset: 4px;
 }
-/* Modal and purchase controls belong to the same paper-and-ink system. */
-.quantity {
-  height: 44px;
-}
-.quantity button {
-  width: 40px;
-}
-.cart-head .eyebrow,
-.clear-cart,
-.pickup-line,
-.checkout-notice,
-.cart-line p {
-  font-size: 12px;
-}
-.checkout input,
-.checkout textarea,
-.checkout select {
-  font-size: 16px;
-}
-.checkout label {
-  font-size: 13px;
-}
-.cart-total {
-  font-size: 14px;
-}
-.cart-bottom > p {
-  font-size: 13px;
-}
-.checkout-notice a {
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
 .field-error {
   color: #9a3429;
   font-size: 12px;

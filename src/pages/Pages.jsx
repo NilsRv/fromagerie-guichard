@@ -15,8 +15,9 @@ function PickupNote() {
         <MapPin size={18} /> Retrait à Cachan
       </span>
       <p>
-        Demande au moins 2 jours à l’avance. Produits, prix et créneau confirmés
-        par téléphone. Règlement en boutique.
+        Retrait après une demi-journée complète de préparation, jusqu’à trois
+        semaines à l’avance. Produits, prix et créneau confirmés par téléphone.
+        Règlement en boutique.
       </p>
     </div>
   );
@@ -212,9 +213,9 @@ export function Contact() {
         </div>
         <div>
           <p>
-            Faites votre sélection en ligne au moins deux jours avant votre
-            passage. Nous vous appelons pour convenir des produits, du prix et
-            du créneau.
+            Faites votre sélection en ligne jusqu’à trois semaines avant votre
+            passage. Prévoyez une demi-journée complète de préparation. Nous
+            vous appelons pour convenir des produits, du prix et du créneau.
           </p>
           <p>Vous réglez en boutique, au moment du retrait.</p>
           <DottedLink to="/plateaux">Préparer ma sélection</DottedLink>
@@ -252,7 +253,8 @@ export function Info() {
             <p>
               Les disponibilités, les quantités, les allergènes, le prix et
               l’horaire sont confirmés par téléphone avec la boutique. Prévoyez
-              au moins deux jours avant le retrait. Le règlement se fait sur
+              une demi-journée complète de préparation avant le retrait, dans la
+              limite de trois semaines à l’avance. Le règlement se fait sur
               place. Aucun service de livraison n’est proposé.
             </p>
           </section>
@@ -265,11 +267,11 @@ export function Info() {
               publicitaire ni outil de mesure d’audience n’est utilisé.
             </p>
             <p>
-              Lorsque vous envoyez une demande, votre nom, téléphone, sélection,
-              préférences et créneau souhaité sont enregistrés sur le serveur du
-              site. La boutique les utilise pour traiter votre demande. Leur
-              accès est protégé et ils sont supprimés automatiquement après 90
-              jours maximum.
+              Lorsque vous envoyez une demande, votre nom, adresse e-mail,
+              téléphone, sélection, préférences et créneau souhaité sont
+              enregistrés sur le serveur du site. La boutique les utilise pour
+              traiter votre demande. Leur accès est protégé et ils sont
+              supprimés automatiquement après 90 jours maximum.
             </p>
             <p>
               Pour demander leur consultation, correction ou suppression,

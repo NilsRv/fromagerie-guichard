@@ -208,8 +208,8 @@ function Home() {
             </span>
             <h3>Demandez votre retrait</h3>
             <p>
-              Prévoyez au moins deux jours. La boutique vous contacte pour
-              confirmer les produits, le prix et l’horaire.
+              Prévoyez une demi-journée complète de préparation. La boutique
+              vous contacte pour confirmer les produits, le prix et l’horaire.
             </p>
           </li>
           <li>

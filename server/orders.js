@@ -9,10 +9,11 @@ try {
     ),
   );
   console.table(
-    orders.map(({ reference, name, phone, date, slot, status }) => ({
+    orders.map(({ reference, name, phone, email, date, slot, status }) => ({
       reference,
       name,
       phone,
+      email,
       date,
       slot,
       status,

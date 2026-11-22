@@ -119,9 +119,34 @@ export default function Admin() {
                   <a href={`tel:${o.phone.replace(/[^\d+]/g, "")}`}>
                     {o.phone}
                   </a>
+                  {o.email && (
+                    <a href={`mailto:${o.email}`} className="admin-email">
+                      {o.email}
+                    </a>
+                  )}
                   <p className="admin-date">
                     {o.date} · {o.slot}
                   </p>
+                  {o.payment && (
+                    <p className="admin-note">
+                      {o.payment.method === "none" ? "Sans paiement" : "Carte"}{" "}
+                      · {o.payment.status} ·{" "}
+                      {o.payment.amount.toLocaleString("fr-FR", {
+                        style: "currency",
+                        currency: "EUR",
+                      })}
+                    </p>
+                  )}
+                  {o.billingAddress && (
+                    <p className="admin-note">
+                      Facturation : {o.billingAddress.name},{" "}
+                      {o.billingAddress.address}
+                      {o.billingAddress.line2 &&
+                        `, ${o.billingAddress.line2}`},{" "}
+                      {o.billingAddress.postalCode} {o.billingAddress.city},{" "}
+                      {o.billingAddress.country}
+                    </p>
+                  )}
                   <ul>
                     {o.items.map((x, i) => (
                       <li key={i}>

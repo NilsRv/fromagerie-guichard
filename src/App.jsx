@@ -13,11 +13,13 @@ import { Catalog, About, Contact, Info } from "./pages/Pages";
 import { SeasonalPage } from "./pages/Seasonal";
 import { PlateauPage } from "./pages/Plateau";
 import { ProductPage } from "./pages/Commerce";
+const CheckoutPage = lazy(() => import("./pages/Checkout"));
 const Admin = lazy(() => import("./pages/Admin"));
 export default function App() {
   const { path, navigate } = useShopNavigation();
   const { cart, setCart, add, addMany } = useCart();
   const [cartOpen, setCartOpen] = useState(false);
+  const [checkoutDraft, setCheckoutDraft] = useState({});
   const openCart = useCallback(() => setCartOpen(true), []);
   const closeCart = useCallback(() => setCartOpen(false), []);
   usePageMetadata(path);
@@ -72,6 +74,22 @@ export default function App() {
           <Contact />
         ) : path === "/informations" ? (
           <Info />
+        ) : path === "/commande" ? (
+          <Suspense
+            fallback={
+              <p className="page-pad" role="status">
+                Chargement de votre commande…
+              </p>
+            }
+          >
+            <CheckoutPage
+              cart={cart}
+              setCart={setCart}
+              draft={checkoutDraft}
+              onDraftChange={setCheckoutDraft}
+              onCart={openCart}
+            />
+          </Suspense>
         ) : path === "/gestion" ? (
           <Suspense
             fallback={

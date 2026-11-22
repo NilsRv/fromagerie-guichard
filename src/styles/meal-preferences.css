@@ -76,7 +76,7 @@
   width: 20px;
   height: 20px;
   margin: 0;
-  border: 1px dotted #a49687;
+  border: var(--dot-border);
   border-radius: 0;
   background: transparent;
   cursor: pointer;
@@ -312,12 +312,7 @@
   color: var(--muted);
   margin: -6px 0 20px;
 }
-.cart-line .cart-customization {
-  white-space: pre-line;
-  overflow-wrap: anywhere;
-  font-size: 12px;
-  margin-block: 8px;
-}
+
 @media (max-width: 359px) {
   .meal-occasion-choices {
     grid-template-columns: minmax(0, 1fr);

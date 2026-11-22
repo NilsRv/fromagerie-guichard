@@ -194,10 +194,19 @@ try {
     .getByRole("button", { name: "Ouvrir le panier, 1 article", exact: true })
     .click();
   assert.match(await page.locator(".cart-line").innerText(), /6\/8 personnes/);
+  await page.locator(".cart-line").first().hover();
+  await page
+    .getByRole("button", {
+      name: "Modifier les précisions pour Le plateau de fromages",
+    })
+    .click();
   assert.match(
-    await page.locator(".cart-line").innerText(),
+    await page.locator(".cart-note-editor textarea").inputValue(),
     /Allergie aux noix/,
   );
+  await page
+    .getByRole("button", { name: "Enregistrer mes précisions" })
+    .click();
   await page
     .getByRole("button", { name: "Augmenter Le plateau de fromages" })
     .click();
@@ -206,23 +215,53 @@ try {
   await page
     .getByRole("button", { name: "Préparer mon retrait", exact: true })
     .click();
+  await page.waitForURL(base + "/commande");
+  assert.equal(await page.locator(".cart-dialog").count(), 0);
   await page.locator("#customer-name").fill("TEST — client navigateur");
   await page.locator("#customer-phone").fill("0612345678");
+  await page.locator("#customer-email").fill("client@example.test");
   const date = new Date();
   date.setDate(date.getDate() + 4);
   while (date.getDay() === 1) date.setDate(date.getDate() + 1);
   const dateString = date.toISOString().slice(0, 10);
-  await page.locator("#pickup-date").fill(dateString);
+  const calendar = page.locator("#pickup-date");
+  for (
+    let i = 0;
+    i < 4 && !(await calendar.locator(`[data-date="${dateString}"]`).count());
+    i++
+  )
+    await calendar.getByRole("button", { name: "Semaine suivante" }).click();
+  await calendar.locator(`[data-date="${dateString}"]`).click();
+  await page.locator("#billing-address").fill("18 rue de Test");
+  await page.locator("#billing-postal-code").fill("94230");
+  await page.locator("#billing-city").fill("Cachan");
+  await page.locator("#card-number").fill("4242424242424242");
+  assert.equal(
+    await page.locator("#card-number").inputValue(),
+    "4242 4242 4242 4242",
+  );
+  await page.locator("#card-expiry").fill("1230");
+  assert.equal(await page.locator("#card-expiry").inputValue(), "12 / 30");
+  await page.locator("#card-cvc").fill("123");
   await page.locator(".consent input").check();
   let submitted;
   page.on("request", (req) => {
     if (req.url().endsWith("/api/orders") && req.method() === "POST")
       submitted = req.postDataJSON();
   });
-  await page.getByRole("button", { name: "Demander mon retrait" }).click();
+  await page
+    .getByRole("button", {
+      name: "Confirmer et payer ma commande",
+      exact: true,
+    })
+    .click();
   await page.locator(".receipt").waitFor();
   assert.match(await page.locator(".receipt").innerText(), /enregistrée/);
   const ref = await page.locator(".receipt>.eyebrow").innerText();
+  assert.deepEqual(submitted.payment, { method: "card", mode: "simulation" });
+  assert.equal(submitted.billingAddress.postalCode, "94230");
+  assert.equal(JSON.stringify(submitted).includes("4242"), false);
+  assert.match(await page.locator(".receipt").innerText(), /aucun débit/);
   const repeat = await page.request.post(base + "/api/orders", {
     data: submitted,
   });
@@ -235,6 +274,8 @@ try {
   assert.match(download.suggestedFilename(), /guichard-G-/);
   const downloadedText = await readFile(await download.path(), "utf8");
   assert.match(downloadedText, /Dînatoire/);
+  assert.match(downloadedText, /client@example.test/);
+  assert.match(downloadedText, /Paiement simulé/);
   assert.match(downloadedText, /Charcuterie/);
   assert.match(downloadedText, /Allergie aux noix/);
   await page.getByRole("button", { name: "Continuer la visite" }).click();
@@ -255,6 +296,10 @@ try {
     /Allergie aux noix/,
   );
   assert.match(await page.locator(".admin-order").innerText(), /Dînatoire/);
+  assert.match(
+    await page.locator(".admin-order").innerText(),
+    /client@example.test/,
+  );
   await page.locator(".admin-order select").selectOption("Confirmée");
   await page.waitForTimeout(200);
   await page.getByRole("button", { name: "Actualiser", exact: true }).click();

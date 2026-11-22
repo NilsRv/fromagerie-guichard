@@ -1,11 +1,14 @@
+import { demoCheckout } from "./fixtures/checkout.js";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { validateOrder } from "../server/validation.js";
 const now = new Date("2026-10-09T12:00:00Z");
 const order = () => ({
+  ...demoCheckout,
   requestId: "12345678-abcd-abcd-abcd-123456789012",
   name: "Client test",
   phone: "0612345678",
+  email: "client@example.test",
   date: "2026-10-13",
   slot: "Matin",
   note: "",
@@ -251,4 +254,60 @@ test("comments and portions use the same limits as the purchase forms", async ()
   o.items[0].customization.portions = 1;
   o.items[0].customization.comment += "a";
   assert.equal(validateOrder(o, now).ok, false);
+});
+
+test("demo checkout stores billing and server totals without any card data", () => {
+  const body = order();
+  body.billingAddress = {
+    ...demoCheckout.billingAddress,
+    address: " 18 rue de Test ",
+    number: "inconnu",
+  };
+  body.payment = {
+    ...demoCheckout.payment,
+    amount: 1,
+    discount: 999,
+    status: "Payé",
+    number: "4242424242424242",
+    cvc: "123",
+  };
+  const result = validateOrder(body, now);
+  assert.equal(result.ok, true);
+  assert.deepEqual(result.value.payment, {
+    method: "card",
+    mode: "simulation",
+    status: "Simulé",
+    amount: 35,
+    subtotal: 35,
+    total: 35,
+    discount: 0,
+    creditApplied: 0,
+    currency: "EUR",
+  });
+  assert.equal(result.value.billingAddress.name, "Client test");
+  assert.equal(result.value.billingAddress.address, "18 rue de Test");
+  assert.equal(result.value.billingAddress.number, undefined);
+  assert.equal(
+    JSON.stringify(result.value).includes("4242424242424242"),
+    false,
+  );
+});
+test("demo checkout rejects unsupported payment and malformed billing addresses", () => {
+  for (const payment of [
+    undefined,
+    {},
+    { method: "cash", mode: "simulation" },
+    { method: "card", mode: "live" },
+  ])
+    assert.equal(validateOrder({ ...order(), payment }, now).ok, false);
+  for (const billingAddress of [
+    undefined,
+    [],
+    {},
+    { ...demoCheckout.billingAddress, postalCode: "abcde" },
+    { ...demoCheckout.billingAddress, address: "" },
+    { ...demoCheckout.billingAddress, city: [] },
+    { ...demoCheckout.billingAddress, line2: "x".repeat(201) },
+  ])
+    assert.equal(validateOrder({ ...order(), billingAddress }, now).ok, false);
 });

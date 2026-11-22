@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from "react";
-import { Menu, X, ShoppingBasket } from "lucide-react";
+import { Menu, X, ShoppingBasket, ArrowLeft } from "lucide-react";
 import { Link } from "./ui";
 import { Wordmark } from "./Wordmark";
 import { navigationLinks as links } from "../routes";
 export function Header({ path, count, onCart }) {
+  const isCheckout = path === "/commande";
   const [menu, setMenu] = useState(false);
   const basket = useRef(null);
   useEffect(() => {
@@ -53,7 +54,13 @@ export function Header({ path, count, onCart }) {
   }, [menu]);
   return (
     <>
-      <header className="header">
+      <header className={isCheckout ? "header header-checkout" : "header"}>
+        {isCheckout && (
+          <Link to="/plateaux" className="checkout-back">
+            <ArrowLeft size={18} aria-hidden="true" />
+            <span className="nav-label">Continuer mes achats</span>
+          </Link>
+        )}
         <Link
           to="/"
           className="brand"
@@ -61,38 +68,45 @@ export function Header({ path, count, onCart }) {
         >
           <Wordmark />
         </Link>
-        <div className="header-actions">
-          <button
-            className="menu-toggle icon-button"
-            aria-label={menu ? "Fermer le menu" : "Ouvrir le menu"}
-            aria-expanded={menu}
-            aria-controls="main-navigation"
-            onClick={() => setMenu(!menu)}
-          >
-            {menu ? <X /> : <Menu />}
-          </button>
-        </div>
-        <nav
-          id="main-navigation"
-          className={menu ? "nav open" : "nav"}
-          aria-label="Navigation principale"
-          onClick={(e) => {
-            if (e.target.closest("a")) setMenu(false);
-          }}
-        >
-          {links.map(([to, label]) => (
-            <Link
-              key={to}
-              to={to}
-              aria-current={path === to ? "page" : undefined}
-              aria-label={label}
+        {!isCheckout && (
+          <>
+            <div className="header-actions">
+              <button
+                className="menu-toggle icon-button"
+                aria-label={menu ? "Fermer le menu" : "Ouvrir le menu"}
+                aria-expanded={menu}
+                aria-controls="main-navigation"
+                onClick={() => setMenu(!menu)}
+              >
+                {menu ? <X /> : <Menu />}
+              </button>
+            </div>
+            <nav
+              id="main-navigation"
+              className={menu ? "nav open" : "nav"}
+              aria-label="Navigation principale"
+              onClick={(e) => {
+                if (e.target.closest("a")) setMenu(false);
+              }}
             >
-              <span className="nav-label">{label}</span>
-            </Link>
-          ))}
-        </nav>
+              {links.map(([to, label]) => (
+                <Link
+                  key={to}
+                  to={to}
+                  aria-current={path === to ? "page" : undefined}
+                  aria-label={label}
+                >
+                  <span className="nav-label">{label}</span>
+                </Link>
+              ))}
+            </nav>
+          </>
+        )}
       </header>
-      <div className="floating-cart" ref={basket}>
+      <div
+        className={isCheckout ? "floating-cart checkout-cart" : "floating-cart"}
+        ref={basket}
+      >
         <button
           className="cart-button"
           onClick={() => {

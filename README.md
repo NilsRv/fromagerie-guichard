@@ -1,6 +1,6 @@
 # Fromagerie Guichard
 
-Démo responsive React/Vite avec catalogue, panier persistant et demandes de retrait enregistrées par Express. Paiement en boutique, sans paiement en ligne.
+Démo responsive React/Vite avec catalogue, panier persistant et page de commande dédiée. Le paiement par carte est simulé : aucun débit ni collecte de données bancaires. Les commandes de démonstration sont enregistrées par Express.
 
 ## Démarrer
 
@@ -26,6 +26,7 @@ Arrêter le serveur de développement avant de lancer la version compilée, ou c
 npm run check
 npm run test:browser
 npm run test:commerce
+npm run test:checkout
 ```
 
 `check` lance les tests unitaires, vérifie le formatage et compile. Le scénario navigateur démarre son propre serveur avec un port libre et un stockage temporaire : il ne touche pas aux demandes de la boutique. Il vérifie les filtres, l’historique, le panier, les quantités, le retrait, le téléchargement du récapitulatif et l’espace de gestion. Captures dans `.playwright/`.
@@ -43,6 +44,8 @@ AUDIT_URL=http://localhost:5173 node audit/motion-check.mjs
 AUDIT_URL=http://localhost:5173 node audit/commerce-check.mjs
 AUDIT_URL=http://localhost:5173 node audit/iphone-check.mjs
 ```
+
+`test:checkout` contrôle les délais, les fermetures, J+21, l’e-mail et la conservation du formulaire sur quatre largeurs dans Chromium et WebKit.
 
 `test:commerce` lance un serveur isolé et vérifie les configurations, les aides, les précisions, les limites du panier et les prix enregistrés dans Chromium et WebKit. `test:quick-shop` reste un alias de compatibilité. `AUDIT_ENGINES=chromium` et `AUDIT_WIDTHS=390,1440` permettent de cibler un contrôle. L’émulation mobile ne remplace pas un essai sur un iPhone physique.
 
@@ -68,6 +71,7 @@ Les tarifs des plateaux et de l’épicerie restent ceux de la maquette. Les rac
 | `src/hooks/useShopNavigation.js`                                         | Historique, positions de défilement et transitions                                                  |
 | `src/hooks/usePageMetadata.js`                                           | Titres, descriptions et focus de navigation                                                         |
 | `src/hooks/useCart.js`, `src/domain/cart.js`                             | Persistance, migration et mises à jour du panier                                                    |
+| `src/domain/pickup.js`                                                   | Horaires de travail, préparation et limite à J+21 communs au client et au serveur                   |
 | `src/domain/constants.js`                                                | Limites communes au client et au serveur                                                            |
 | `src/catalog.js`                                                         | Produits, descriptions, formats et prix                                                             |
 | `src/pages/`                                                             | Accueil, catalogues, fiches et pages éditoriales                                                    |
@@ -95,6 +99,18 @@ Les tarifs des plateaux et de l’épicerie restent ceux de la maquette. Les rac
 
 Les tarifs des six produits Fromages/Épicerie sont **fictifs** : Comté 32 €/kg, tommette 40 €/kg, chèvre 6 € la pièce, pâte de coing 5 € la portion, pâtes de fruits 9 € l’assortiment, crèmerie 4 € le produit. Les prix des cartes, fiches, paniers et demandes proviennent du même catalogue. La sélection et le créneau restent à confirmer par la boutique.
 
+## Page de commande
+
+« Préparer mon retrait » ferme le panier et ouvre `/commande`, accessible directement et après rechargement. Le formulaire regroupe coordonnées, créneau, carte de démonstration et facturation ; le récapitulatif se trouve à droite sur ordinateur et se déplie sur mobile. Les informations saisies restent en mémoire lors des allers-retours dans le site, sans stocker de coordonnées bancaires.
+
+Les champs de carte sont une présentation interactive : leurs valeurs restent en mémoire dans le composant et ne sont ni transmises ni persistées. Seuls la méthode `card` et le mode `simulation` sont transmis. Le serveur valide la facturation et calcule les montants ; il ignore tout numéro de carte, montant ou réduction envoyé par un client. Un champ commun accepte un code promotionnel ou un bon d’achat. Les déductions sont recalculées par le serveur ; la carte disparaît lorsque le total est nul. La confirmation, le récapitulatif téléchargeable et l’espace boutique indiquent le paiement simulé.
+
+## Délais de retrait
+
+Le formulaire demande le nom, l’adresse e-mail et le téléphone. Une demi-journée entière d’ouverture doit séparer la demande du retrait ; la demi-journée en cours ne compte pas. Une demande passée l’après-midi, y compris entre 13 h et 16 h, exclut le lendemain matin. Le retrait reste possible jusqu’à J+21 inclus, selon les ouvertures.
+
+Horaires confirmés : mardi, mercredi, vendredi et samedi 9 h–13 h / 16 h–19 h 30 ; jeudi 9 h–13 h ; dimanche 9 h 30–13 h ; lundi fermé. Une demande passée avant l’ouverture du matin peut utiliser cette matinée entière pour la préparation. La règle et les horaires sont partagés entre navigateur et serveur dans `src/domain/pickup.js` ; le serveur vérifie l’heure effective à réception. L’e-mail est enregistré et consultable par la boutique ; aucun envoi automatique n’est ajouté.
+
 ## Configuration et demandes
 
 | Variable      | Valeur par défaut                                       |
@@ -115,3 +131,11 @@ Les photographies originales sont conservées dans `assets/`. Les cinq polices u
 Les assets Vite portent une empreinte et sont servis avec un cache immuable d’un an. L’espace boutique et ses styles ne sont chargés qu’à l’ouverture de sa route.
 
 Les relevés et captures des précédentes itérations restent dans `audit/` et `DECISIONS.md`. Ils documentent des versions historiques ; ce README décrit le fonctionnement actuel. La section Google de l’accueil présente un extrait attribué et une note relevée le 9 octobre 2026, sans actualisation automatique.
+
+## Codes de démonstration
+
+Un seul code à la fois : `GUICHARD10` (−10 %), `BIENVENUE5` (−5 €), `BON50` et `BON100` (crédits de 50 et 100 €). Ces codes sont des exemples de démo définis dans `server/discounts.js`, pas une offre commerciale. Le crédit est consommé uniquement à la confirmation et le reliquat est conservé. Les usages sont stockés dans `.data/voucher-uses/` avec le code, le montant et une empreinte de la commande, sans coordonnées personnelles. Ils ne sont pas supprimés avec les anciennes commandes pour éviter de recréditer un bon déjà dépensé.
+
+Le serveur sérialise les confirmations pour empêcher une double utilisation concurrente. Une répétition du même identifiant de commande ne consomme pas le bon une seconde fois. Le total et les déductions fournis par le navigateur ne sont jamais utilisés comme montants de référence. À 0 €, la commande est confirmée sans autre moyen de paiement ; au-dessus, seul le complément apparaît au paiement simulé.
+
+`npm run test:discounts` vérifie ces parcours dans Chromium et WebKit avec un stockage temporaire indépendant.

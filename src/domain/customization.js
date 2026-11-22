@@ -97,6 +97,16 @@ export function customizationSummary(config) {
     .filter(Boolean)
     .join(" · ");
 }
+export function selectionName(line) {
+  if (line.id === "plateau") {
+    const occasion = occasions[line.customization?.occasion || "fin-de-repas"];
+    return `plateau ${occasion.label.toLocaleLowerCase("fr-FR")}`;
+  }
+  if (["raclette", "fondue"].includes(line.id))
+    return `${line.id} ${line.option.toLocaleLowerCase("fr-FR")}`;
+  return getProduct(line.id)?.name || "";
+}
+
 export function lineUnitPrice(line) {
   const product = getProduct(line.id);
   const base = product?.pricesByPeople

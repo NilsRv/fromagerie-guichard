@@ -1,3 +1,4 @@
+import { demoCheckout } from "../tests/fixtures/checkout.js";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { readFile } from "node:fs/promises";
@@ -105,10 +106,15 @@ try {
         await button("Voir mon panier").click();
         const plateauLine = (await storedCart())[0];
         assert.match(await page.locator(".cart-total").innerText(), /40/);
+        if (width >= 751) await page.locator(".cart-line").first().hover();
+        await button(
+          "Modifier les précisions pour Le plateau de fromages",
+        ).click();
         assert.match(
-          await page.locator(".cart-customization").innerText(),
+          await page.locator(".cart-note-editor textarea").inputValue(),
           /Allergie aux noix/,
         );
+        await button("Enregistrer mes précisions").click();
         await closeCart(true);
 
         // A full line and a full cart must never announce an addition that failed.
@@ -142,6 +148,7 @@ try {
         await page.reload();
         assert.equal(await button("Ajouter au panier").isDisabled(), true);
         await page.locator(".cart-button").click();
+        if (width >= 751) await page.locator(".cart-line").first().hover();
         await page.locator(".remove-item").first().click();
         await closeCart();
         assert.equal(await button("Ajouter au panier").isEnabled(), true);
@@ -225,9 +232,11 @@ try {
         while (date.getUTCDay() === 1) date.setUTCDate(date.getUTCDate() + 1);
         const response = await page.request.post(base + "/api/orders", {
           data: {
+            ...demoCheckout,
             requestId: randomUUID(),
             name: "Test commerce",
             phone: "0612345678",
+            email: "client@example.test",
             date: date.toISOString().slice(0, 10),
             slot: "Matin",
             consent: true,
@@ -243,6 +252,7 @@ try {
         assert.equal(saved.status(), 200);
         const orders = await saved.json();
         const order = orders.find((item) => item.reference === reference);
+        assert.equal(order.email, "client@example.test");
         assert.deepEqual(
           order.items.map((item) => item.unitPrice),
           [40, 13.8, 7.9, 54],

@@ -12,7 +12,9 @@ import {
 } from "node:fs/promises";
 import { randomUUID, randomBytes, timingSafeEqual } from "node:crypto";
 import { products } from "../src/catalog.js";
-import { validateOrder } from "./validation.js";
+import { validateOrder, validateCart } from "./validation.js";
+import { quoteDiscount } from "./discounts.js";
+import { createVoucherStore } from "./voucher-store.js";
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const data = process.env.DATA_DIR || path.join(root, ".data");
 await mkdir(path.join(data, "orders"), { recursive: true, mode: 0o700 });
@@ -73,58 +75,91 @@ app.use("/api", (req, res, next) => {
   next();
 });
 const requests = new Map();
-app.post("/api/orders", async (req, res, next) => {
+const vouchers = await createVoucherStore(data);
+app.post("/api/discounts/quote", async (req, res, next) => {
   try {
-    const checked = validateOrder(req.body);
-    if (!checked.ok) return res.status(400).json({ message: checked.message });
-    const orderPath = path.join(
-      data,
-      "orders",
-      checked.value.requestId + ".json",
+    const cart = validateCart(req.body?.items);
+    if (!cart.ok) return res.status(400).json({ message: cart.message });
+    const quote = quoteDiscount(
+      req.body?.code,
+      cart.items,
+      await vouchers.balances(),
     );
-    try {
-      const existing = JSON.parse(await readFile(orderPath, "utf8"));
-      return res.json({
-        reference: existing.reference,
-        status: existing.status,
-      });
-    } catch (error) {
-      if (error.code !== "ENOENT") throw error;
-    }
-    const recent = (requests.get(req.ip) || []).filter(
-      (t) => Date.now() - t < 3600000,
-    );
-    if (recent.length >= 10)
-      return res.status(429).json({
-        message: "Trop de demandes. Appelez la boutique au 01 46 64 26 10.",
-      });
-    requests.set(req.ip, [...recent, Date.now()]);
-    const order = {
-      ...checked.value,
-      reference: "G-" + randomBytes(4).toString("hex").toUpperCase(),
-      status: "À confirmer",
-      createdAt: new Date().toISOString(),
-    };
-    try {
-      await writeFile(orderPath, JSON.stringify(order, null, 2), {
-        flag: "wx",
-        mode: 0o600,
-      });
-    } catch (error) {
-      if (error.code === "EEXIST") {
-        const existing = JSON.parse(await readFile(orderPath, "utf8"));
-        return res.json({
-          reference: existing.reference,
-          status: existing.status,
-        });
-      }
-      throw error;
-    }
-    console.log(`Nouvelle demande ${order.reference} — consulter /gestion`);
-    res.status(201).json({ reference: order.reference, status: order.status });
+    if (!quote.ok) return res.status(400).json({ message: quote.message });
+    res.json(quote.value);
   } catch (error) {
     next(error);
   }
+});
+app.post("/api/orders", (req, res, next) => {
+  vouchers
+    .transaction(async () => {
+      try {
+        const checked = validateOrder(
+          req.body,
+          new Date(),
+          await vouchers.balances(req.body?.requestId),
+        );
+        if (!checked.ok)
+          return res.status(400).json({ message: checked.message });
+        const orderPath = path.join(
+          data,
+          "orders",
+          checked.value.requestId + ".json",
+        );
+        try {
+          const existing = JSON.parse(await readFile(orderPath, "utf8"));
+          return res.json({
+            reference: existing.reference,
+            status: existing.status,
+            payment: existing.payment,
+          });
+        } catch (error) {
+          if (error.code !== "ENOENT") throw error;
+        }
+        const recent = (requests.get(req.ip) || []).filter(
+          (t) => Date.now() - t < 3600000,
+        );
+        if (recent.length >= 10)
+          return res.status(429).json({
+            message: "Trop de demandes. Appelez la boutique au 01 46 64 26 10.",
+          });
+        requests.set(req.ip, [...recent, Date.now()]);
+        await vouchers.reserve(checked.value);
+        const order = {
+          ...checked.value,
+          reference: "G-" + randomBytes(4).toString("hex").toUpperCase(),
+          status: "À confirmer",
+          createdAt: new Date().toISOString(),
+        };
+        try {
+          await writeFile(orderPath, JSON.stringify(order, null, 2), {
+            flag: "wx",
+            mode: 0o600,
+          });
+        } catch (error) {
+          if (error.code === "EEXIST") {
+            const existing = JSON.parse(await readFile(orderPath, "utf8"));
+            return res.json({
+              reference: existing.reference,
+              status: existing.status,
+              payment: existing.payment,
+            });
+          }
+          await vouchers.release(checked.value.requestId);
+          throw error;
+        }
+        console.log(`Nouvelle demande ${order.reference} — consulter /gestion`);
+        res.status(201).json({
+          reference: order.reference,
+          status: order.status,
+          payment: order.payment,
+        });
+      } catch (error) {
+        next(error);
+      }
+    })
+    .catch(next);
 });
 function auth(req, res, next) {
   const supplied = (req.headers.authorization || "").replace(/^Bearer /, "");

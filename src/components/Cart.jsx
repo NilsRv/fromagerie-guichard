@@ -1,75 +1,115 @@
 import {
   lineUnitPrice,
   selectionTotal,
+  selectionName,
   hasUnpricedExtra,
-  customizationSummary,
+  accompaniments,
 } from "../domain/customization";
 import { MAX_QUANTITY } from "../domain/constants";
-import { changeCartQuantity } from "../domain/cart";
-import { useEffect, useState } from "react";
-import { X, Plus, Minus, MapPin, ShoppingBasket } from "lucide-react";
-import { products, formatPrice } from "../catalog";
-import { Checkout, Receipt } from "../Checkout";
+import { addCartItem, changeCartQuantity } from "../domain/cart";
+import { useEffect, useRef, useState } from "react";
+import { X, Plus, Minus, Pencil } from "lucide-react";
+import { getProduct, formatPrice } from "../catalog";
+import { CartNotesPopover } from "./CartNotesPopover";
+import { MealHelp } from "./MealHelp";
 import { Dialog } from "./Dialog";
 import { Photo, useNavigate } from "./ui";
 export function Cart({ cart, setCart, onClose }) {
   const navigate = useNavigate();
-  const [step, setStep] = useState(0);
-  const [receipt, setReceipt] = useState(null);
-  useEffect(() => {
-    document.querySelector(".cart-dialog")?.scrollTo(0, 0);
-  }, [step, receipt]);
+  const [editing, setEditing] = useState(null);
+  const [closing, setClosing] = useState(false);
+  const closeTimer = useRef(null);
+  useEffect(() => () => clearTimeout(closeTimer.current), []);
+  function close(afterClose) {
+    if (closeTimer.current) return;
+    setEditing(null);
+    const finish = () => {
+      onClose();
+      if (typeof afterClose === "function") afterClose();
+    };
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      finish();
+      return;
+    }
+    setClosing(true);
+    closeTimer.current = setTimeout(finish, 250);
+  }
+
   const total = cart.reduce((a, c) => a + c.quantity, 0);
   const lines = cart.map((x) => ({
     ...x,
-    product: products.find((p) => p.id === x.id),
+    product: getProduct(x.id),
   }));
   const pricedTotal = selectionTotal(cart);
   const hasUnpriced = lines.some(
     (x) => lineUnitPrice(x) === undefined || hasUnpricedExtra(x),
   );
+  const editedLine = editing && cart[editing.index];
+  const remaining = editedLine
+    ? cart.filter((_, i) => i !== editing.index)
+    : [];
+  const proposedCart = editedLine
+    ? addCartItem(
+        remaining,
+        getProduct(editedLine.id),
+        editedLine.option,
+        editedLine.quantity,
+        {
+          occasion: "fin-de-repas",
+          extras: [],
+          ...editedLine.customization,
+          comment: editing.value,
+        },
+      )
+    : remaining;
+  const canSaveNotes = proposedCart !== remaining;
+  const updatedCart =
+    canSaveNotes && proposedCart.length === cart.length
+      ? cart.map((line, index) =>
+          index === editing.index ? proposedCart.at(-1) : line,
+        )
+      : proposedCart;
   function change(i, d) {
     setCart((current) => changeCartQuantity(current, i, d));
   }
   return (
-    <Dialog label="Votre panier" onClose={onClose} className="cart-dialog">
+    <Dialog
+      label="Votre panier"
+      onClose={close}
+      className={`cart-dialog${closing ? " is-closing" : ""}${cart.length ? " is-selection" : ""}`}
+    >
       <div className="cart-head">
-        <span className="eyebrow">À RETIRER EN BOUTIQUE</span>
+        <h2>
+          votre <em>panier</em>
+          {total > 0 && (
+            <sup aria-label={`${total} article${total > 1 ? "s" : ""}`}>
+              {total}
+            </sup>
+          )}
+        </h2>
+
         <button
           className="icon-button"
-          onClick={onClose}
+          onClick={close}
           aria-label="Fermer le panier"
         >
           <X />
         </button>
       </div>
-      {!receipt && (
-        <h2>
-          Votre <em>{step ? "retrait" : "panier"}</em> <sup>{total}</sup>
-        </h2>
-      )}
-      {receipt ? (
-        <Receipt receipt={receipt} products={products} onClose={onClose} />
-      ) : !cart.length ? (
+      {!cart.length ? (
         <div className="empty-cart">
-          <ShoppingBasket size={50} strokeWidth={1} />
-          <h3>
-            Il manque un peu
-            <br />
-            de fromage par ici.
-          </h3>
-          <p>Un plateau pour les amis ou une envie pour ce soir ?</p>
+          <h3>Votre panier est vide</h3>
           <button
             className="button"
             onClick={() => {
-              onClose();
+              close();
               navigate("/plateaux");
             }}
           >
             Découvrir les plateaux{" "}
           </button>
         </div>
-      ) : step === 0 ? (
+      ) : (
         <>
           <div className="cart-lines">
             {lines.map((x, i) => (
@@ -77,49 +117,91 @@ export function Cart({ cart, setCart, onClose }) {
                 className="cart-line"
                 key={x.id + x.option + JSON.stringify(x.customization)}
               >
-                <Photo name={x.product.image} alt={x.product.name} />
-                <div>
-                  <h3>{x.product.name}</h3>
-                  <p>
-                    {x.option}
-                    {lineUnitPrice(x) !== undefined &&
-                      ` · ${formatPrice(lineUnitPrice(x) * x.quantity)}`}
-                  </p>
-                  {x.customization && (
-                    <p className="cart-customization">
-                      {customizationSummary(x.customization)}
-                    </p>
+                <Photo
+                  name={x.product.image}
+                  alt={selectionName(x)}
+                  loading="eager"
+                />
+                <div className="cart-line-content">
+                  <div className="cart-line-heading">
+                    <h3>{selectionName(x)}</h3>
+                    <span className="cart-line-price">
+                      {lineUnitPrice(x) !== undefined
+                        ? formatPrice(
+                            (Math.round(lineUnitPrice(x) * 100) * x.quantity) /
+                              100,
+                          )
+                        : "À confirmer"}
+                    </span>
+                  </div>
+                  <CartDetails
+                    id={x.id}
+                    option={x.option}
+                    config={x.customization}
+                  />
+                  {x.id === "plateau" && (
+                    <button
+                      className={`cart-note-link${x.customization?.comment?.trim() ? " has-note" : ""}`}
+                      type="button"
+                      aria-haspopup="dialog"
+                      aria-expanded={editing?.index === i}
+                      title={
+                        x.customization?.comment
+                          ? "Modifier les précisions"
+                          : "Ajouter des précisions"
+                      }
+                      aria-label={`${x.customization?.comment ? "Modifier les" : "Ajouter des"} précisions pour ${x.product.name}`}
+                      onClick={(event) =>
+                        setEditing({
+                          anchor: event.currentTarget,
+                          index: i,
+                          value: x.customization?.comment || "",
+                        })
+                      }
+                    >
+                      <span className="cart-note-preview">
+                        {x.customization?.comment
+                          ?.trim()
+                          .replace(/\s+/g, " ") || "Ajouter une précision"}
+                      </span>
+                      <Pencil size={15} strokeWidth={1.5} aria-hidden="true" />
+                    </button>
                   )}
-                  <div className="quantity">
+
+                  <div className="cart-line-actions">
                     <button
-                      onClick={() => change(i, -1)}
-                      aria-label={`Réduire ${x.product.name}`}
+                      className="remove-item"
+                      onClick={() =>
+                        setCart((current) => current.filter((_, n) => n !== i))
+                      }
+                      aria-label={`Retirer ${x.product.name}`}
                     >
-                      <Minus size={14} />
+                      Retirer
                     </button>
-                    <span>{x.quantity}</span>
-                    <button
-                      disabled={x.quantity >= MAX_QUANTITY}
-                      onClick={() => change(i, 1)}
-                      aria-label={`Augmenter ${x.product.name}`}
-                    >
-                      <Plus size={14} />
-                    </button>
+                    <div className="quantity">
+                      <button
+                        onClick={() => change(i, -1)}
+                        aria-label={`Réduire ${x.product.name}`}
+                      >
+                        <Minus size={14} />
+                      </button>
+                      <span>{x.quantity}</span>
+                      <button
+                        disabled={x.quantity >= MAX_QUANTITY}
+                        onClick={() => change(i, 1)}
+                        aria-label={`Augmenter ${x.product.name}`}
+                      >
+                        <Plus size={14} />
+                      </button>
+                    </div>
                   </div>
                 </div>
-                <button
-                  className="remove-item icon-button"
-                  onClick={() => setCart(cart.filter((_, n) => n !== i))}
-                  aria-label={`Retirer ${x.product.name}`}
-                >
-                  <X size={16} />
-                </button>
               </div>
             ))}
+            <button className="clear-cart" onClick={() => setCart([])}>
+              Vider le panier
+            </button>
           </div>
-          <button className="clear-cart" onClick={() => setCart([])}>
-            Vider le panier
-          </button>
           <div className="cart-bottom">
             <div className="cart-total">
               <span>
@@ -130,33 +212,68 @@ export function Cart({ cart, setCart, onClose }) {
               </span>
             </div>
             {hasUnpriced && pricedTotal > 0 && (
-              <p>
-                Produits et suppléments non chiffrés à confirmer avec la
-                boutique.
-              </p>
+              <p>Produits et suppléments non chiffrés à confirmer.</p>
             )}
-            <p>
-              Votre demande est confirmée par la boutique avant préparation.
-              Aucun paiement en ligne.
-            </p>
-            <button className="button" onClick={() => setStep(1)}>
+            <button
+              className="button"
+              onClick={() => close(() => navigate("/commande"))}
+            >
               Préparer mon retrait{" "}
             </button>
-            <span className="pickup-line">
-              <MapPin size={15} /> 18 rue Guichard, Cachan
-            </span>
           </div>
         </>
-      ) : (
-        <Checkout
-          cart={cart}
-          onBack={() => setStep(0)}
-          onSubmitted={(r) => {
-            setReceipt(r);
-            setCart([]);
+      )}
+      {editing && (
+        <CartNotesPopover
+          anchor={editing.anchor}
+          value={editing.value}
+          canSave={canSaveNotes}
+          onChange={(value) => setEditing((current) => ({ ...current, value }))}
+          onDismiss={() => setEditing(null)}
+          onSave={() => {
+            setCart(updatedCart);
+            setEditing(null);
           }}
         />
       )}
     </Dialog>
+  );
+}
+
+function CartDetails({ id, option, config }) {
+  const portions = config?.portions
+    ? `${config.portions} portion${config.portions > 1 ? "s" : ""} · ${config.portions * getProduct("raclette").portionGrams} g`
+    : config?.people
+      ? `${config.people} personnes`
+      : null;
+  const attributes = [!["raclette", "fondue"].includes(id) && option, portions]
+    .filter(Boolean)
+    .join(" · ");
+  return (
+    <div className="cart-details">
+      <p className="cart-line-format" title={attributes}>
+        {attributes}
+      </p>
+      <CartDetailsHelp config={config} name="cet article" />
+    </div>
+  );
+}
+function CartDetailsHelp({ config, name }) {
+  const extras = (config?.extras || [])
+    .map((id) => accompaniments.find((item) => item.id === id)?.label)
+    .filter(Boolean);
+  return (
+    <>
+      {extras.length > 0 && (
+        <MealHelp label={`Détails de ${name}`}>
+          {extras.length > 0 && (
+            <span>
+              <strong>pour accompagner</strong>
+              <span>{extras.join(", ")}</span>
+            </span>
+          )}
+        </MealHelp>
+      )}
+    </>
   );
 }
