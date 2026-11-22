@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import { Checkout, Receipt } from "../Checkout";
+import { Checkout } from "../Checkout";
+import { Receipt } from "../components/Receipt";
 import { OrderSummary } from "../components/OrderSummary";
 import { DottedLink, useNavigate } from "../components/ui";
 export default function CheckoutPage({

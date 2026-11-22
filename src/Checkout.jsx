@@ -1,9 +1,5 @@
 import { MAX_COMMENT_LENGTH } from "./domain/constants";
-import {
-  customizationSummary,
-  selectionName,
-  selectionTotal,
-} from "./domain/customization";
+import { selectionTotal } from "./domain/customization";
 import { pickupDays, pickupError, slotHours } from "./domain/pickup";
 import { useCheckoutValidation } from "./hooks/useCheckoutValidation";
 import { CheckoutFieldError } from "./components/CheckoutFieldError";
@@ -12,10 +8,11 @@ import { PickupDaySelector } from "./components/PickupDaySelector";
 import { MealHelp } from "./components/MealHelp";
 import { useDiscount } from "./hooks/useDiscount";
 import { OrderSummary } from "./components/OrderSummary";
-import { formatPrice } from "./catalog";
-import { useState, useRef, useEffect, useMemo, useLayoutEffect } from "react";
-import { Phone, Check, Download } from "lucide-react";
-export { dateOffset } from "./domain/pickup";
+import { useState, useRef, useEffect, useMemo } from "react";
+import { useAutoResizeTextarea } from "./hooks/useAutoResizeTextarea";
+import { checkoutFormInteractions } from "./components/checkout/form-interactions";
+import { BillingAddress } from "./components/checkout/BillingAddress";
+import { formatPickupDate } from "./domain/pickup";
 
 export function Checkout({
   cart,
@@ -32,36 +29,12 @@ export function Checkout({
   const [email, setEmail] = useState(draft.email || "");
   const [now, setNow] = useState(() => new Date());
   const choices = useMemo(() => pickupDays(now), [now]);
-  const [date, setDate] = useState(
-    () => draft.date || pickupDays()[0]?.date || "",
-  );
+  const [date, setDate] = useState(() => draft.date || choices[0]?.date || "");
   const [slot, setSlot] = useState(
-    () => draft.slot || pickupDays()[0]?.slots[0] || "",
+    () => draft.slot || choices[0]?.slots[0] || "",
   );
   const [note, setNote] = useState(draft.note || "");
-  const noteField = useRef(null);
-  useLayoutEffect(() => {
-    const field = noteField.current;
-    if (!field) return;
-    function resize() {
-      field.style.height = "auto";
-      const style = getComputedStyle(field);
-      const borders =
-        parseFloat(style.borderTopWidth) + parseFloat(style.borderBottomWidth);
-      field.style.height = `${field.scrollHeight + borders}px`;
-    }
-    resize();
-    let width = field.getBoundingClientRect().width;
-    const observer = new ResizeObserver(() => {
-      const nextWidth = field.getBoundingClientRect().width;
-      if (nextWidth !== width) {
-        width = nextWidth;
-        resize();
-      }
-    });
-    observer.observe(field);
-    return () => observer.disconnect();
-  }, [note]);
+  const noteField = useAutoResizeTextarea(note);
 
   const [billingAddress, setBillingAddress] = useState(
     draft.billingAddress || {
@@ -119,29 +92,6 @@ export function Checkout({
     setDate(next);
     setSlot(choices.find((day) => day.date === next)?.slots[0] || "");
     setError("");
-  }
-  function advanceField(event) {
-    if (
-      event.key !== "Enter" ||
-      event.nativeEvent.isComposing ||
-      event.keyCode === 229 ||
-      !event.target.matches(
-        'input:not([type="checkbox"]):not([type="radio"]):not([readonly])',
-      )
-    )
-      return;
-    event.preventDefault();
-    const fields = [
-      ...event.currentTarget.querySelectorAll(
-        'input:not([type="checkbox"]):not([type="radio"]):not([readonly]), select, textarea, [data-pickup-day]',
-      ),
-    ].filter(
-      (field) =>
-        !field.matches(':disabled, [type="hidden"]') &&
-        field.tabIndex >= 0 &&
-        field.getClientRects().length,
-    );
-    fields[fields.indexOf(event.target) + 1]?.focus();
   }
   async function submit(event) {
     event.preventDefault();
@@ -213,54 +163,7 @@ export function Checkout({
       noValidate
       onBlur={validation.onBlur}
       onChange={validation.onChange}
-      onKeyDown={advanceField}
-      onMouseDown={(event) => {
-        if (
-          event.button !== 0 ||
-          event.target.closest(
-            'input, textarea, select, button, a, label:not([for]), [role="button"]',
-          )
-        )
-          return;
-        // Text must keep its native drag-to-select behavior. Only prevent
-        // proximity focus when the pointer actually lands in empty space.
-        const walker = document.createTreeWalker(
-          event.target,
-          NodeFilter.SHOW_TEXT,
-        );
-        const range = document.createRange();
-        let text;
-        while ((text = walker.nextNode())) {
-          range.selectNodeContents(text);
-          if (
-            [...range.getClientRects()].some(
-              (rect) =>
-                event.clientX >= rect.left &&
-                event.clientX <= rect.right &&
-                event.clientY >= rect.top &&
-                event.clientY <= rect.bottom,
-            )
-          )
-            return;
-        }
-        event.preventDefault();
-        window.getSelection()?.removeAllRanges();
-        const active = document.activeElement;
-        if (active?.matches("input, textarea, select")) active.blur();
-      }}
-      onClick={(event) => {
-        if (event.target.closest("label[for]")) event.preventDefault();
-        // Keep native text selection, while dismissing nearby-field focus
-        // when the click lands outside a control.
-        if (
-          !event.target.closest(
-            'input, textarea, select, button, a, label:not([for]), [role="button"]',
-          )
-        ) {
-          const active = document.activeElement;
-          if (active?.matches("input, textarea, select")) active.blur();
-        }
-      }}
+      {...checkoutFormInteractions}
       aria-busy={busy}
     >
       <div className="checkout-layout">
@@ -397,118 +300,12 @@ export function Checkout({
               <PaymentCard validation={validation} />
             </fieldset>
           )}
-          <fieldset
-            className="checkout-section checkout-billing"
+          <BillingAddress
+            value={billingAddress}
+            onChange={setBillingAddress}
+            validation={validation}
             disabled={busy}
-          >
-            <legend>adresse de facturation</legend>
-            <label htmlFor="billing-country">pays</label>
-            <input
-              id="billing-country"
-              {...validation.field("billing-country")}
-              autoComplete="billing country-name"
-              required
-              minLength={2}
-              maxLength={80}
-              value={billingAddress.country}
-              onChange={(event) =>
-                setBillingAddress((current) => ({
-                  ...current,
-                  country: event.target.value,
-                }))
-              }
-            />
-            <CheckoutFieldError
-              id="billing-country"
-              error={validation.errors["billing-country"]}
-            />
-            <label htmlFor="billing-address">adresse</label>
-            <input
-              id="billing-address"
-              {...validation.field("billing-address")}
-              autoComplete="billing address-line1"
-              required
-              minLength={2}
-              maxLength={200}
-              value={billingAddress.address}
-              onChange={(event) =>
-                setBillingAddress((current) => ({
-                  ...current,
-                  address: event.target.value,
-                }))
-              }
-            />
-            <CheckoutFieldError
-              id="billing-address"
-              error={validation.errors["billing-address"]}
-            />
-            <label htmlFor="billing-line2">
-              complément d’adresse <span>facultatif</span>
-            </label>
-            <input
-              id="billing-line2"
-              {...validation.field("billing-line2")}
-              autoComplete="billing address-line2"
-              maxLength={200}
-              value={billingAddress.line2}
-              onChange={(event) =>
-                setBillingAddress((current) => ({
-                  ...current,
-                  line2: event.target.value,
-                }))
-              }
-            />
-            <CheckoutFieldError
-              id="billing-line2"
-              error={validation.errors["billing-line2"]}
-            />
-            <div className="checkout-field-pair">
-              <div>
-                <label htmlFor="billing-postal-code">code postal</label>
-                <input
-                  id="billing-postal-code"
-                  {...validation.field("billing-postal-code")}
-                  autoComplete="billing postal-code"
-                  required
-                  minLength={2}
-                  maxLength={12}
-                  value={billingAddress.postalCode}
-                  onChange={(event) =>
-                    setBillingAddress((current) => ({
-                      ...current,
-                      postalCode: event.target.value,
-                    }))
-                  }
-                />
-                <CheckoutFieldError
-                  id="billing-postal-code"
-                  error={validation.errors["billing-postal-code"]}
-                />
-              </div>
-              <div>
-                <label htmlFor="billing-city">ville</label>
-                <input
-                  id="billing-city"
-                  {...validation.field("billing-city")}
-                  autoComplete="billing address-level2"
-                  required
-                  minLength={2}
-                  maxLength={100}
-                  value={billingAddress.city}
-                  onChange={(event) =>
-                    setBillingAddress((current) => ({
-                      ...current,
-                      city: event.target.value,
-                    }))
-                  }
-                />
-                <CheckoutFieldError
-                  id="billing-city"
-                  error={validation.errors["billing-city"]}
-                />
-              </div>
-            </div>
-          </fieldset>
+          />
           <div className="checkout-note">
             <label htmlFor="pickup-note">
               pour votre retrait <span>facultatif</span>
@@ -581,98 +378,5 @@ export function Checkout({
         />
       </div>
     </form>
-  );
-}
-export function formatPickupDate(date) {
-  if (!date || !Number.isFinite(new Date(date + "T12:00:00Z").getTime()))
-    return "";
-  return new Date(date + "T12:00:00Z").toLocaleDateString("fr-FR", {
-    weekday: "long",
-    day: "numeric",
-    month: "long",
-    timeZone: "Europe/Paris",
-  });
-}
-
-export function Receipt({ receipt, onClose }) {
-  function download() {
-    const billing = receipt.billingAddress;
-    const billingText = billing
-      ? `Facturation : ${billing.name}, ${billing.address}${billing.line2 ? `, ${billing.line2}` : ""}, ${billing.postalCode} ${billing.city}, ${billing.country}\n`
-      : "";
-    const paymentText =
-      receipt.payment?.method === "none"
-        ? "Aucun paiement requis"
-        : "Paiement simulé";
-    const codeText = receipt.payment?.code
-      ? `Code : ${receipt.payment.code}\nRéduction : ${formatPrice(receipt.payment.discount || 0)}\nBon d’achat : ${formatPrice(receipt.payment.creditApplied || 0)}\n`
-      : "";
-    const text = `FROMAGERIE GUICHARD\nCommande de démonstration ${receipt.reference} — ${paymentText}\nRetrait souhaité : ${receipt.date}, ${receipt.slot}\n${paymentText} : ${formatPrice(receipt.payment?.amount ?? selectionTotal(receipt.items))} — aucun débit\n${codeText}${receipt.email ? `E-mail : ${receipt.email}\n` : ""}${billingText}\n${receipt.items.map((x) => `${x.quantity} × ${selectionName(x)} — ${x.option}${x.customization ? ` — ${customizationSummary(x.customization)}` : ""}`).join("\n")}\n${receipt.note ? `\nNote : ${receipt.note}` : ""}\n\nDisponibilité, prix et horaire à confirmer avec la boutique.\n18 rue Guichard, 94230 Cachan — 01 46 64 26 10\n`;
-    const url = URL.createObjectURL(
-      new Blob([text], { type: "text/plain;charset=utf-8" }),
-    );
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `guichard-${receipt.reference}.txt`;
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
-  }
-  return (
-    <div className="receipt">
-      <span className="receipt-check">
-        <Check size={30} />
-      </span>
-      <span className="eyebrow">{receipt.reference}</span>
-      <h3>
-        Votre commande
-        <br />
-        est <em>enregistrée</em>
-      </h3>
-      <p className="receipt-demo">
-        {receipt.payment?.method === "none"
-          ? "Aucun paiement requis"
-          : "Paiement simulé · aucun débit"}
-      </p>
-      <p>
-        La boutique vous contactera pour confirmer votre sélection et votre
-        retrait.
-      </p>
-      <div className="receipt-date">
-        <span>RETRAIT SOUHAITÉ</span>
-        <strong>
-          {formatPickupDate(receipt.date)} · {receipt.slot}
-        </strong>
-      </div>
-      {receipt.email && <p className="receipt-email">{receipt.email}</p>}
-      {receipt.billingAddress && (
-        <div className="receipt-billing">
-          <span>facturation</span>
-          <p>
-            {receipt.billingAddress.name}
-            <br />
-            {receipt.billingAddress.address}
-            <br />
-            {receipt.billingAddress.line2 && (
-              <>
-                {receipt.billingAddress.line2}
-                <br />
-              </>
-            )}
-            {receipt.billingAddress.postalCode} {receipt.billingAddress.city}
-            <br />
-            {receipt.billingAddress.country}
-          </p>
-        </div>
-      )}
-      <a href="tel:+33146642610" className="text-link">
-        Un renseignement ? Appelez-nous <Phone size={16} />
-      </a>
-      <button className="download-selection" onClick={download}>
-        <Download size={17} /> Télécharger mon récapitulatif
-      </button>
-      <button className="button" onClick={onClose}>
-        Continuer la visite{" "}
-      </button>
-    </div>
   );
 }

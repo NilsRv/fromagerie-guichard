@@ -1,5 +1,6 @@
+import { useAutoResizeTextarea } from "../hooks/useAutoResizeTextarea";
 import { MAX_COMMENT_LENGTH } from "../domain/constants";
-import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
+import { useId, useLayoutEffect, useRef, useState } from "react";
 
 const starters = [
   { label: "envie de…", prefix: "Envie de " },
@@ -7,44 +8,21 @@ const starters = [
   { label: "allergie à…", prefix: "Allergie à " },
 ];
 
-function resizeField(textarea) {
-  textarea.style.height = "auto";
-  const style = getComputedStyle(textarea);
-  const max = parseFloat(style.maxHeight);
-  const min = parseFloat(style.minHeight);
-  textarea.style.height = `${Math.max(min, Math.min(max, textarea.scrollHeight))}px`;
-  textarea.style.overflowY = textarea.scrollHeight > max ? "auto" : "hidden";
-}
-
 export function PlateauNotes({ value, onChange }) {
   const id = useId();
-  const field = useRef(null);
   const pendingCaret = useRef(null);
   const [focused, setFocused] = useState(false);
   const expanded = focused || Boolean(value.trim());
+  const field = useAutoResizeTextarea(value, expanded);
   useLayoutEffect(() => {
     const textarea = field.current;
     if (!textarea) return;
-    resizeField(textarea);
     if (pendingCaret.current !== null) {
       textarea.focus({ preventScroll: true });
       textarea.setSelectionRange(pendingCaret.current, pendingCaret.current);
       pendingCaret.current = null;
     }
   }, [value, expanded]);
-  useEffect(() => {
-    const textarea = field.current;
-    let width = textarea.getBoundingClientRect().width;
-    const observer = new ResizeObserver(() => {
-      const nextWidth = textarea.getBoundingClientRect().width;
-      if (nextWidth !== width) {
-        width = nextWidth;
-        resizeField(textarea);
-      }
-    });
-    observer.observe(textarea);
-    return () => observer.disconnect();
-  }, []);
 
   function existingLine(prefix) {
     let offset = 0;

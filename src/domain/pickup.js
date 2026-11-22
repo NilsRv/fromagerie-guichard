@@ -97,3 +97,14 @@ export function pickupError(date, slot, now = new Date()) {
     return "Prévoyez une demi-journée complète de travail avant le retrait.";
   return "";
 }
+
+export function formatPickupDate(date) {
+  if (!date || !Number.isFinite(new Date(date + "T12:00:00Z").getTime()))
+    return "";
+  return new Date(date + "T12:00:00Z").toLocaleDateString("fr-FR", {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+    timeZone: "Europe/Paris",
+  });
+}

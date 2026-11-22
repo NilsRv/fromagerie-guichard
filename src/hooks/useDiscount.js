@@ -47,19 +47,22 @@ export function useDiscount(cart, initialCode = "") {
       });
     return () => request.abort();
   }, [code, cartKey, attempt]);
+  const currentQuote =
+    quote?.cartKey === cartKey && quote.code === code ? quote : null;
   return {
     input,
     setInput,
     error,
-    code: quote?.cartKey === cartKey ? quote.code : "",
-    quote: quote?.cartKey === cartKey ? quote : null,
-    loading: loading || Boolean(code && quote?.cartKey !== cartKey),
+    code: currentQuote?.code || "",
+    quote: currentQuote,
+    loading: loading || Boolean(code && !currentQuote),
     apply() {
       const next = input.trim().toUpperCase();
       if (!next) {
         setError("Indiquez votre code.");
         return;
       }
+      controller.current?.abort();
       setInput(next);
       setError("");
       setLoading(true);
@@ -69,6 +72,7 @@ export function useDiscount(cart, initialCode = "") {
     },
     refresh() {
       if (!code) return;
+      controller.current?.abort();
       setLoading(true);
       setQuote(null);
       setAttempt((value) => value + 1);

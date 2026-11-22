@@ -11,11 +11,10 @@ export function useCheckoutValidation() {
     });
   }
   function update(input) {
+    const next = message(input);
+    const id = input.id;
     setErrors((current) => {
-      const next = message(input);
-      return current[input.id] === next
-        ? current
-        : { ...current, [input.id]: next };
+      return current[id] === next ? current : { ...current, [id]: next };
     });
   }
   return {

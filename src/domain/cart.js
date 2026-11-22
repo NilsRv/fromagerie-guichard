@@ -127,3 +127,27 @@ export function addCartItems(cart, entries) {
   }
   return next;
 }
+
+// Editing a note may merge two otherwise identical lines. Preserve the original
+// position when no merge occurs, and reject an edit that would exceed the cap.
+export function changeCartComment(cart, index, comment) {
+  const line = cart[index];
+  if (line?.id !== "plateau") return cart;
+  const remaining = cart.filter((_, i) => i !== index);
+  const next = addCartItem(
+    remaining,
+    getProduct(line.id),
+    line.option,
+    line.quantity,
+    {
+      occasion: "fin-de-repas",
+      extras: [],
+      ...line.customization,
+      comment,
+    },
+  );
+  if (next === remaining) return cart;
+  return next.length === cart.length
+    ? cart.map((current, i) => (i === index ? next.at(-1) : current))
+    : next;
+}

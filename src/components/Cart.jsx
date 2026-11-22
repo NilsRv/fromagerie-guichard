@@ -3,10 +3,12 @@ import {
   selectionTotal,
   selectionName,
   hasUnpricedExtra,
-  accompaniments,
+  accompanimentLabels,
+  selectionFormat,
+  lineTotal,
 } from "../domain/customization";
 import { MAX_QUANTITY } from "../domain/constants";
-import { addCartItem, changeCartQuantity } from "../domain/cart";
+import { changeCartComment, changeCartQuantity } from "../domain/cart";
 import { useEffect, useRef, useState } from "react";
 import { X, Plus, Minus, Pencil } from "lucide-react";
 import { getProduct, formatPrice } from "../catalog";
@@ -44,31 +46,9 @@ export function Cart({ cart, setCart, onClose }) {
   const hasUnpriced = lines.some(
     (x) => lineUnitPrice(x) === undefined || hasUnpricedExtra(x),
   );
-  const editedLine = editing && cart[editing.index];
-  const remaining = editedLine
-    ? cart.filter((_, i) => i !== editing.index)
-    : [];
-  const proposedCart = editedLine
-    ? addCartItem(
-        remaining,
-        getProduct(editedLine.id),
-        editedLine.option,
-        editedLine.quantity,
-        {
-          occasion: "fin-de-repas",
-          extras: [],
-          ...editedLine.customization,
-          comment: editing.value,
-        },
-      )
-    : remaining;
-  const canSaveNotes = proposedCart !== remaining;
-  const updatedCart =
-    canSaveNotes && proposedCart.length === cart.length
-      ? cart.map((line, index) =>
-          index === editing.index ? proposedCart.at(-1) : line,
-        )
-      : proposedCart;
+  const canSaveNotes = Boolean(
+    editing && changeCartComment(cart, editing.index, editing.value) !== cart,
+  );
   function change(i, d) {
     setCart((current) => changeCartQuantity(current, i, d));
   }
@@ -101,10 +81,7 @@ export function Cart({ cart, setCart, onClose }) {
           <h3>Votre panier est vide</h3>
           <button
             className="button"
-            onClick={() => {
-              close();
-              navigate("/plateaux");
-            }}
+            onClick={() => close(() => navigate("/plateaux"))}
           >
             Découvrir les plateaux{" "}
           </button>
@@ -127,18 +104,11 @@ export function Cart({ cart, setCart, onClose }) {
                     <h3>{selectionName(x)}</h3>
                     <span className="cart-line-price">
                       {lineUnitPrice(x) !== undefined
-                        ? formatPrice(
-                            (Math.round(lineUnitPrice(x) * 100) * x.quantity) /
-                              100,
-                          )
+                        ? formatPrice(lineTotal(x))
                         : "À confirmer"}
                     </span>
                   </div>
-                  <CartDetails
-                    id={x.id}
-                    option={x.option}
-                    config={x.customization}
-                  />
+                  <CartDetails line={x} />
                   {x.id === "plateau" && (
                     <button
                       className={`cart-note-link${x.customization?.comment?.trim() ? " has-note" : ""}`}
@@ -231,7 +201,9 @@ export function Cart({ cart, setCart, onClose }) {
           onChange={(value) => setEditing((current) => ({ ...current, value }))}
           onDismiss={() => setEditing(null)}
           onSave={() => {
-            setCart(updatedCart);
+            setCart((current) =>
+              changeCartComment(current, editing.index, editing.value),
+            );
             setEditing(null);
           }}
         />
@@ -240,40 +212,22 @@ export function Cart({ cart, setCart, onClose }) {
   );
 }
 
-function CartDetails({ id, option, config }) {
-  const portions = config?.portions
-    ? `${config.portions} portion${config.portions > 1 ? "s" : ""} · ${config.portions * getProduct("raclette").portionGrams} g`
-    : config?.people
-      ? `${config.people} personnes`
-      : null;
-  const attributes = [!["raclette", "fondue"].includes(id) && option, portions]
-    .filter(Boolean)
-    .join(" · ");
+function CartDetails({ line }) {
+  const attributes = selectionFormat(line);
+  const extras = accompanimentLabels(line);
   return (
     <div className="cart-details">
       <p className="cart-line-format" title={attributes}>
         {attributes}
       </p>
-      <CartDetailsHelp config={config} name="cet article" />
-    </div>
-  );
-}
-function CartDetailsHelp({ config, name }) {
-  const extras = (config?.extras || [])
-    .map((id) => accompaniments.find((item) => item.id === id)?.label)
-    .filter(Boolean);
-  return (
-    <>
       {extras.length > 0 && (
-        <MealHelp label={`Détails de ${name}`}>
-          {extras.length > 0 && (
-            <span>
-              <strong>pour accompagner</strong>
-              <span>{extras.join(", ")}</span>
-            </span>
-          )}
+        <MealHelp label="Détails de cet article">
+          <span>
+            <strong>pour accompagner</strong>
+            <span>{extras.join(", ")}</span>
+          </span>
         </MealHelp>
       )}
-    </>
+    </div>
   );
 }

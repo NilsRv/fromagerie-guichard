@@ -3,8 +3,9 @@ import { getProduct, formatPrice } from "../catalog";
 import {
   selectionName,
   selectionTotal,
-  lineUnitPrice,
-  accompaniments,
+  lineTotal,
+  selectionFormat,
+  accompanimentLabels,
   hasUnpricedExtra,
 } from "../domain/customization";
 import { DiscountCode } from "./DiscountCode";
@@ -68,15 +69,9 @@ export function OrderSummary({
       >
         {cart.map((line) => {
           const product = getProduct(line.id);
-          const option = ["raclette", "fondue"].includes(line.id)
-            ? line.customization?.portions
-              ? `${line.customization.portions} portion${line.customization.portions > 1 ? "s" : ""} · ${line.customization.portions * product.portionGrams} g`
-              : `${line.customization?.people} personnes`
-            : line.option;
-          const extras = (line.customization?.extras || [])
-            .map((id) => accompaniments.find((item) => item.id === id)?.label)
-            .filter(Boolean)
-            .join(", ");
+          const option = selectionFormat(line);
+          const extras = accompanimentLabels(line).join(", ");
+          const price = lineTotal(line);
           return (
             <article
               className="order-item"
@@ -99,9 +94,7 @@ export function OrderSummary({
                 )}
               </div>
               <span className="order-item-price">
-                {formatPrice(
-                  (Math.round(lineUnitPrice(line) * 100) * line.quantity) / 100,
-                )}
+                {price === undefined ? "À confirmer" : formatPrice(price)}
               </span>
             </article>
           );

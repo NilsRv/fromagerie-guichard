@@ -167,3 +167,57 @@ test("money totals remain exact for decimal prices and different preparations", 
   assert.equal(selectionTotal(cart), 69);
   assert.equal(selectionTotal([{ ...cart[0], quantity: 3 }]), 20.7);
 });
+
+test("editing a comment preserves position, merges identical preparations and rejects excess quantities", async () => {
+  const { changeCartComment } = await import("../src/domain/cart.js");
+  const config = { occasion: "fin-de-repas", extras: [], comment: "sans bleu" };
+  const first = {
+    id: "plateau",
+    option: "4/5 personnes",
+    quantity: 2,
+    customization: config,
+  };
+  const second = {
+    ...first,
+    quantity: 3,
+    customization: { ...config, comment: "envie de chèvre" },
+  };
+  const initial = [first, second];
+  const edited = changeCartComment(initial, 0, "sans chèvre");
+  assert.equal(edited[0].customization.comment, "sans chèvre");
+  assert.strictEqual(edited[1], second);
+  assert.equal(first.customization.comment, "sans bleu");
+  const merged = changeCartComment(initial, 0, "envie de chèvre");
+  assert.equal(merged.length, 1);
+  assert.equal(merged[0].quantity, 5);
+  const capped = [{ ...first, quantity: 19 }, second];
+  assert.strictEqual(changeCartComment(capped, 0, "envie de chèvre"), capped);
+  assert.strictEqual(changeCartComment(initial, 8, "test"), initial);
+});
+
+test("cart and checkout share the same formats and cent-exact line totals", async () => {
+  const { lineTotal, selectionFormat, accompanimentLabels } =
+    await import("../src/domain/customization.js");
+  const raclette = {
+    id: "raclette",
+    option: "Nature",
+    quantity: 3,
+    customization: { portions: 2, extras: ["charcuterie"], comment: "" },
+  };
+  assert.equal(lineTotal(raclette), 41.4);
+  assert.equal(selectionFormat(raclette), "2 portions · 500 g");
+  assert.deepEqual(accompanimentLabels(raclette), ["Charcuterie"]);
+  assert.equal(
+    selectionFormat({
+      id: "fondue",
+      option: "Suisse",
+      customization: { people: 6 },
+    }),
+    "6 personnes",
+  );
+  assert.equal(
+    selectionFormat({ id: "plateau", option: "10/12 personnes" }),
+    "10/12 personnes",
+  );
+  assert.equal(lineTotal({ id: "inconnu", quantity: 1 }), undefined);
+});

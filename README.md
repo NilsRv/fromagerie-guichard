@@ -101,6 +101,9 @@ Les tarifs des six produits Fromages/Épicerie sont **fictifs** : Comté 32 €/
 
 ## Page de commande
 
+La logique du parcours est répartie entre `src/Checkout.jsx` (orchestration), `src/components/checkout/` (facturation et interactions du formulaire) et `src/components/Receipt.jsx` (confirmation). Les formats et montants des lignes sont communs au panier et au récapitulatif dans `src/domain/customization.js`. L’édition des précisions passe par `changeCartComment` et les champs extensibles partagent `useAutoResizeTextarea`.
+
+
 « Préparer mon retrait » ferme le panier et ouvre `/commande`, accessible directement et après rechargement. Le formulaire regroupe coordonnées, créneau, carte de démonstration et facturation ; le récapitulatif se trouve à droite sur ordinateur et se déplie sur mobile. Les informations saisies restent en mémoire lors des allers-retours dans le site, sans stocker de coordonnées bancaires.
 
 Les champs de carte sont une présentation interactive : leurs valeurs restent en mémoire dans le composant et ne sont ni transmises ni persistées. Seuls la méthode `card` et le mode `simulation` sont transmis. Le serveur valide la facturation et calcule les montants ; il ignore tout numéro de carte, montant ou réduction envoyé par un client. Un champ commun accepte un code promotionnel ou un bon d’achat. Les déductions sont recalculées par le serveur ; la carte disparaît lorsque le total est nul. La confirmation, le récapitulatif téléchargeable et l’espace boutique indiquent le paiement simulé.

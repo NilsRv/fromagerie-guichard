@@ -128,13 +128,32 @@ export function lineUnitPrice(line) {
     ) / 100
   );
 }
+export function lineTotal(line) {
+  const unitPrice = lineUnitPrice(line);
+  return unitPrice === undefined
+    ? undefined
+    : (Math.round(unitPrice * 100) * (line.quantity ?? 1)) / 100;
+}
 export function selectionTotal(lines) {
-  const cents = lines.reduce(
-    (sum, line) =>
-      sum + Math.round((lineUnitPrice(line) ?? 0) * 100) * (line.quantity ?? 1),
-    0,
+  return (
+    lines.reduce(
+      (cents, line) => cents + Math.round((lineTotal(line) ?? 0) * 100),
+      0,
+    ) / 100
   );
-  return cents / 100;
+}
+export function selectionFormat(line) {
+  const config = line.customization;
+  if (line.id === "raclette" && config?.portions)
+    return `${config.portions} portion${config.portions > 1 ? "s" : ""} · ${config.portions * raclettePortionGrams} g`;
+  if (line.id === "fondue" && config?.people)
+    return `${config.people} personnes`;
+  return line.option;
+}
+export function accompanimentLabels(line) {
+  return (line.customization?.extras || [])
+    .map((id) => accompaniments.find((item) => item.id === id)?.label)
+    .filter(Boolean);
 }
 export function hasUnpricedExtra(line) {
   return (line.customization?.extras || []).includes("charcuterie");

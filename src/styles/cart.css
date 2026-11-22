@@ -117,9 +117,6 @@
   margin-bottom: 18px;
 }
 
-.cart-head > .icon-button:only-child {
-  margin-left: auto;
-}
 .cart-head .icon-button {
   flex-shrink: 0;
   width: 44px;
@@ -229,18 +226,6 @@
   gap: 8px;
   margin-top: 6px;
   min-width: 0;
-}
-.cart-line-actions .occasion-help {
-  flex-shrink: 0;
-}
-.cart-line-actions .occasion-help-button {
-  inset: -10px;
-  width: 40px;
-  height: 40px;
-}
-.cart-customization {
-  white-space: pre-line;
-  overflow-wrap: anywhere;
 }
 @media (hover: hover) and (pointer: fine) {
   .cart-line .remove-item {
@@ -356,13 +341,6 @@
   font-size: 20px;
 }
 
-.back-link {
-  display: flex;
-  gap: 8px;
-  align-items: center;
-  padding: 0;
-  font-size: 12px;
-}
 .skip-link {
   position: fixed;
   left: 15px;
@@ -398,12 +376,6 @@
     transform: none;
   }
 }
-@media (min-width: 1600px) {
-  .page-pad {
-    padding-left: var(--site-gutter);
-    padding-right: var(--site-gutter);
-  }
-}
 @media (max-width: 850px) {
   .wordmark strong {
     font-size: 38px;
@@ -414,10 +386,6 @@
   }
 }
 @media (max-width: 600px) {
-  .page-pad {
-    padding-left: var(--site-gutter);
-    padding-right: var(--site-gutter);
-  }
   .wordmark strong {
     font-size: 35px;
   }
@@ -449,7 +417,7 @@
   }
   .cart-line > img {
     width: 64px;
-    height: 120px;
+    height: 144px;
   }
   .cart-line-heading {
     gap: 8px;
@@ -458,7 +426,7 @@
     font-size: 19px;
   }
   .cart-line .quantity button {
-    width: 30px;
+    width: 26px;
   }
   .cart-line-price {
     font-size: 13px;
@@ -627,12 +595,8 @@ html {
 }
 
 @media (max-width: 600px) {
-  .cart-line > img,
   .cart-line-content {
     height: 144px;
-  }
-  .cart-line .quantity button {
-    width: 26px;
   }
 }
 

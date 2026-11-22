@@ -16,7 +16,7 @@
     "check": "npm test && npm run format:check && npm run build",
     "test:quick-shop": "node audit/quick-shop-check.mjs",
     "test:commerce": "node audit/commerce-interactions-check.mjs",
-    "test:checkout": "node audit/checkout-check.mjs",
+    "test:checkout": "node audit/checkout-check.mjs && node audit/checkout-validation-check.mjs",
     "test:discounts": "node audit/discounts-check.mjs"
   },
   "dependencies": {
