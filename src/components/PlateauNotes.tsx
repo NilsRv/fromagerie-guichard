@@ -1,5 +1,5 @@
 import { useAutoResizeTextarea } from "../hooks/useAutoResizeTextarea";
-import { MAX_COMMENT_LENGTH } from "../domain/constants";
+import { MAX_COMMENT_LENGTH } from "../../shared/domain/constants";
 import { useId, useLayoutEffect, useRef, useState } from "react";
 
 const starters = [

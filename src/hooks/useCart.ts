@@ -1,7 +1,11 @@
 import { useCallback, useEffect, useState } from "react";
-import { readCart, addCartItem, addCartItems } from "../domain/cart";
-import { CART_STORAGE_KEY } from "../domain/constants";
-import type { CartEntry, Customization, Product } from "../domain/types.ts";
+import { readCart, addCartItem, addCartItems } from "../../shared/domain/cart";
+import { CART_STORAGE_KEY } from "../../shared/domain/constants";
+import type {
+  CartEntry,
+  Customization,
+  Product,
+} from "../../shared/domain/types.ts";
 export function useCart() {
   const [cart, setCart] = useState(readCart);
   useEffect(() => {

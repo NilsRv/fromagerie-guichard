@@ -1,56 +1,13 @@
 import { ChevronDown } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
-interface Voucher {
-  id: string;
-  label: string;
-  code: string | null;
-  initial: number;
-  balance: number;
-  reserved: number;
-  state: string;
-  issuedAt: string;
-  expiresAt: string;
-  sourceReference: string | null;
-}
-interface Promotion {
-  id: string;
-  code: string;
-  label: string;
-  kind: "fixed" | "percent";
-  value: number;
-  minimumCents: number;
-  startsAt: string;
-  expiresAt: string;
-  maxUses: number | null;
-  enabled: boolean;
-  revision: number;
-  uses: number;
-}
-interface Report {
-  vouchers: Voucher[];
-  promotions: Promotion[];
-}
-interface Movement {
-  kind?: string;
-  amountCents?: number;
-  discountCents?: number;
-  createdAt: string;
-  reference: string | null;
-}
-type Draft = {
-  id?: string;
-  revision?: number;
-  code: string;
-  label: string;
-  kind: "fixed" | "percent";
-  value: string;
-  minimum: string;
-  startsAt: string;
-  expiresAt: string;
-  maxUses: string;
-  enabled: boolean;
-};
+import type {
+  Voucher,
+  Promotion,
+  Report,
+  Movement,
+  Draft,
+} from "./benefits-model.ts";
 const money = (value: number) =>
   new Intl.NumberFormat("fr-FR", { style: "currency", currency: "EUR" }).format(
     value,

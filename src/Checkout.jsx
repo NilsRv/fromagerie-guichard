@@ -1,8 +1,13 @@
-import { catalogRevision, getCatalogError, lineAvailable } from "./catalog";
+import { getRuntime } from "./runtime";
+import {
+  catalogRevision,
+  getCatalogError,
+  lineAvailable,
+} from "../shared/catalog";
 import { refreshCatalog } from "./catalog-client";
-import { MAX_COMMENT_LENGTH } from "./domain/constants";
-import { selectionTotal } from "./domain/customization";
-import { pickupDays, pickupError, slotHours } from "./domain/pickup";
+import { MAX_COMMENT_LENGTH } from "../shared/domain/constants";
+import { selectionTotal } from "../shared/domain/customization";
+import { pickupDays, pickupError, slotHours } from "../shared/domain/pickup";
 import { useCheckoutValidation } from "./hooks/useCheckoutValidation";
 import { CheckoutFieldError } from "./components/CheckoutFieldError";
 import { PaymentCard } from "./components/PaymentCard";
@@ -14,7 +19,7 @@ import { useState, useRef, useEffect, useMemo } from "react";
 import { useAutoResizeTextarea } from "./hooks/useAutoResizeTextarea";
 import { checkoutFormInteractions } from "./components/checkout/form-interactions";
 import { BillingAddress } from "./components/checkout/BillingAddress";
-import { formatPickupDate } from "./domain/pickup";
+import { formatPickupDate } from "../shared/domain/pickup";
 
 export function Checkout({
   cart,
@@ -145,6 +150,7 @@ export function Checkout({
     event.preventDefault();
     if (
       busy ||
+      !getRuntime().checkoutEnabled ||
       discount.loading ||
       getCatalogError() ||
       cart.some((line) => !lineAvailable(line))
@@ -422,6 +428,11 @@ export function Checkout({
               id="customer-consent"
               error={validation.errors["customer-consent"]}
             />
+            {!getRuntime().checkoutEnabled && (
+              <p className="form-error" role="alert">
+                La prise de commande est momentanément indisponible.
+              </p>
+            )}
             {cart.some((line) => !lineAvailable(line)) && (
               <p className="form-error" role="alert">
                 Un article ou un accompagnement est indisponible. Modifiez votre
@@ -437,6 +448,7 @@ export function Checkout({
               type="submit"
               className="button"
               disabled={
+                !getRuntime().checkoutEnabled ||
                 busy ||
                 discount.loading ||
                 Boolean(problem) ||

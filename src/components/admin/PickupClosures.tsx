@@ -7,8 +7,8 @@ import {
   PICKUP_MAX_DAYS,
   slotHours,
   workPeriods,
-} from "../../domain/pickup";
-import type { PickupClosure, StoredOrder } from "../../domain/types";
+} from "../../../shared/domain/pickup";
+import type { PickupClosure, StoredOrder } from "../../../shared/domain/types";
 
 export function PickupClosures({
   orders,

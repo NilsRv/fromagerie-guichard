@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { randomUUID } from "node:crypto";
 import { fileURLToPath } from "node:url";
-import { migrate } from "drizzle-orm/node-postgres/migrator";
+import { migrate } from "./helpers/database.mjs";
 import { eq, sql } from "drizzle-orm";
 import { createDatabase } from "../server/db/client.ts";
 import { orders, emailDeliveries } from "../server/db/schema.ts";
@@ -12,7 +12,7 @@ import {
   SAFE_RETRY_WINDOW_MS,
 } from "../server/email/queue.ts";
 import { SendError } from "../server/email/brevo.ts";
-import { pickupDays } from "../src/domain/pickup.ts";
+import { pickupDays } from "../shared/domain/pickup.ts";
 import { demoCheckout } from "./fixtures/checkout.js";
 
 // Dedicated disposable database: this suite exercises the entire queue.

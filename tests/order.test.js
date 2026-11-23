@@ -234,7 +234,7 @@ test("malformed preference objects and dates are rejected without throwing", () 
 });
 test("comments and portions use the same limits as the purchase forms", async () => {
   const { MAX_COMMENT_LENGTH, MAX_PORTIONS } =
-    await import("../src/domain/constants.ts");
+    await import("../shared/domain/constants.ts");
   const o = order();
   o.items = [
     {

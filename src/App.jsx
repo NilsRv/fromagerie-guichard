@@ -12,9 +12,9 @@ import {
   products,
   subscribeCatalog,
   getCatalogError,
-} from "./catalog";
+} from "../shared/catalog";
 import { refreshCatalog, catalogStatusKey } from "./catalog-client";
-import { collectionPaths, seasonalProducts } from "./routes";
+import { collectionPaths, seasonalProducts } from "../shared/routes";
 import { useShopNavigation } from "./hooks/useShopNavigation";
 import { usePageMetadata } from "./hooks/usePageMetadata";
 import { useCart } from "./hooks/useCart";

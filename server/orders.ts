@@ -1,10 +1,8 @@
-import { fileURLToPath } from "node:url";
+import { runtimeConfig } from "./config/environment.ts";
 import path from "node:path";
 import { createOrderStore } from "./storage/index.ts";
-const root = fileURLToPath(new URL("..", import.meta.url));
-const store = await createOrderStore(
-  process.env.DATA_DIR || path.join(root, ".data"),
-);
+const config = runtimeConfig();
+const store = await createOrderStore(path.resolve(config.dataDir));
 try {
   console.table(
     (await store.list()).map(

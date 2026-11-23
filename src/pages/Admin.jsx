@@ -1,5 +1,5 @@
 import { BenefitsManager } from "../components/admin/BenefitsManager";
-import { customizationSummary } from "../domain/customization";
+import { customizationSummary } from "../../shared/domain/customization";
 import "../styles/admin.css";
 import { useEffect, useState } from "react";
 import {

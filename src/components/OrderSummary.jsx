@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { getProduct, formatPrice } from "../catalog";
+import { getProduct, formatPrice } from "../../shared/catalog";
 import {
   selectionName,
   selectionTotal,
@@ -7,7 +7,7 @@ import {
   selectionFormat,
   accompanimentLabels,
   hasUnpricedExtra,
-} from "../domain/customization";
+} from "../../shared/domain/customization";
 import { DiscountCode } from "./DiscountCode";
 import { Photo } from "./ui";
 

@@ -5,33 +5,8 @@ import type { createDatabase } from "../db/client.ts";
 import { resetPasswordSender } from "./recovery.ts";
 import * as schema from "./schema.ts";
 
-export function authSettings() {
-  const secret = process.env.BETTER_AUTH_SECRET ?? "";
-  const rawURL = process.env.BETTER_AUTH_URL ?? "";
-  if (secret.length < 32)
-    throw new Error(
-      "BETTER_AUTH_SECRET doit contenir au moins 32 caractères aléatoires.",
-    );
-  const url = new URL(rawURL);
-  if (
-    url.pathname !== "/" ||
-    url.search ||
-    url.hash ||
-    url.username ||
-    url.password
-  )
-    throw new Error("BETTER_AUTH_URL doit être l’origine du site.");
-  if (
-    url.protocol !== "https:" &&
-    !(
-      process.env.NODE_ENV !== "production" &&
-      url.protocol === "http:" &&
-      ["localhost", "127.0.0.1"].includes(url.hostname)
-    )
-  )
-    throw new Error("HTTPS est requis pour l’accès boutique.");
-  return { secret, baseURL: url.origin };
-}
+import { authSettings } from "../config/environment.ts";
+export { authSettings } from "../config/environment.ts";
 export function createShopAuth(
   db: ReturnType<typeof createDatabase>["db"],
   sendResetPassword = resetPasswordSender(),

@@ -1,11 +1,11 @@
-import { addCartItem } from "../domain/cart";
-import { MAX_QUANTITY } from "../domain/constants";
+import { addCartItem } from "../../shared/domain/cart";
+import { MAX_QUANTITY } from "../../shared/domain/constants";
 import { useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Plus, X } from "lucide-react";
 import { Link, Photo } from "./ui";
 import { QuantitySelect } from "./QuantitySelect";
-import { formatPrice, productAvailable } from "../catalog";
+import { formatPrice, productAvailable } from "../../shared/catalog";
 
 export function QuickShop({ product: p, trigger, cart, onAdd, onClose }) {
   const dialog = useRef(null);

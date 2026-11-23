@@ -8,7 +8,7 @@ import {
 } from "node:fs/promises";
 import { randomBytes, randomUUID } from "node:crypto";
 import path from "node:path";
-import type { StoredOrder } from "../../src/domain/types.ts";
+import type { StoredOrder } from "../../shared/domain/types.ts";
 import { createVoucherStore } from "../voucher-store.ts";
 import { quoteDiscount } from "../discounts.ts";
 import { validateCart, validateOrder } from "../validation.ts";

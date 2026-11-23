@@ -1,29 +1,30 @@
+import { checkoutMode } from "./config/environment.ts";
 import { quoteDiscount } from "./discounts.ts";
 import type { DiscountOffer } from "./discounts.ts";
-import { normalizeBillingAddress } from "../src/domain/order.ts";
-import { pickupError } from "../src/domain/pickup.ts";
+import { normalizeBillingAddress } from "../shared/domain/order.ts";
+import { pickupError } from "../shared/domain/pickup.ts";
 import {
   normalizeCustomization,
   lineUnitPrice,
   hasUnpricedExtra,
-} from "../src/domain/customization.ts";
+} from "../shared/domain/customization.ts";
 import {
   MAX_QUANTITY,
   MAX_CART_LINES,
   MAX_COMMENT_LENGTH,
-} from "../src/domain/constants.ts";
+} from "../shared/domain/constants.ts";
 import {
   getProduct,
   getCatalogSnapshot,
   productAvailable,
-} from "../src/catalog.ts";
-import type { CatalogSnapshot } from "../src/catalog.ts";
-import { isRecord } from "../src/domain/types.ts";
+} from "../shared/catalog.ts";
+import type { CatalogSnapshot } from "../shared/catalog.ts";
+import { isRecord } from "../shared/domain/types.ts";
 import type {
   OrderLine,
   ValidatedOrder,
   ValidationResult,
-} from "../src/domain/types.ts";
+} from "../shared/domain/types.ts";
 
 export function validateOrder(
   body: unknown,
@@ -36,6 +37,8 @@ export function validateOrder(
     ok: false,
     message,
   });
+  if (checkoutMode() !== "simulation")
+    return fail("La prise de commande est momentanément indisponible.");
   if (!isRecord(body)) return fail("La demande est invalide.");
   if (
     typeof body.requestId !== "string" ||

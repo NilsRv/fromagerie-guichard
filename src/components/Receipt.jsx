@@ -1,11 +1,11 @@
 import { Phone, Check, Download } from "lucide-react";
-import { formatPrice } from "../catalog";
+import { formatPrice } from "../../shared/catalog";
 import {
   customizationSummary,
   selectionName,
   selectionTotal,
-} from "../domain/customization";
-import { formatPickupDate } from "../domain/pickup";
+} from "../../shared/domain/customization";
+import { formatPickupDate } from "../../shared/domain/pickup";
 
 export function Receipt({ receipt, onClose }) {
   function download() {

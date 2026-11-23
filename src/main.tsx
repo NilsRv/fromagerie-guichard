@@ -1,3 +1,4 @@
+import { loadRuntime } from "./runtime.ts";
 import { useEffect, useState } from "react";
 import { refreshCatalog } from "./catalog-client.ts";
 import { createRoot } from "react-dom/client";
@@ -13,7 +14,7 @@ function CatalogBootstrap() {
   async function load() {
     setFailed(false);
     try {
-      await refreshCatalog();
+      await Promise.all([refreshCatalog(), loadRuntime()]);
       setReady(true);
     } catch {
       setFailed(true);

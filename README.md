@@ -11,14 +11,18 @@ npm install
 npm run dev
 ```
 
-Ouvrir **http://localhost:5173**. Pour servir la version compilée :
+Ouvrir **http://localhost:5173**. Pour servir une démo compilée avec sa base dédiée et son `.env.demo` :
 
 ```sh
 npm run build
-npm start
+npm run demo
 ```
 
 Arrêter le serveur de développement avant de lancer la version compilée, ou choisir un autre `PORT`.
+
+Les modes sont maintenant explicites : `npm run dev` (développement), `npm run demo`
+(démo compilée) et `npm start` (production, commandes fermées tant que le paiement réel
+n’est pas intégré). Configuration et préparation des bases : [Environnements](docs/environnements.md).
 
 ## Vérifier la démo
 
@@ -59,7 +63,7 @@ Les plateaux proposent une préparation fin de repas (quelques coupes) ou dînat
 
 Les tarifs des plateaux et de l’épicerie restent ceux de la maquette. Les raclettes se composent avec un compteur par variété et un ajout groupé au panier. Les précisions restent réservées aux plateaux. Les raclettes sont proposées par portions de 250 g : Nature 6,90 €, Fumée 7,90 €, Ail des ours 8,90 €, Morbier 6,90 €, 5 baies 8 €. Les fondues se choisissent pour 4, 6 ou 10 personnes : Savoyarde 35/49/82 €, Suisse 38/54/90 €. La charcuterie est un complément sur demande, avec supplément à confirmer ; aucun plateau de charcuterie seul n’est proposé. Les photos saisonnières proviennent des photos existantes du comptoir.
 
-`src/domain/customization.ts` partage la validation des préférences et le calcul des accompagnements entre client et serveur. Les prix transmis par le client sont ignorés.
+`shared/domain/customization.ts` partage la validation des préférences et le calcul des accompagnements entre client et serveur. Les prix transmis par le client sont ignorés.
 
 ## Organisation du code
 
@@ -67,13 +71,13 @@ Les tarifs des plateaux et de l’épicerie restent ceux de la maquette. Les rac
 | ------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------- |
 | `src/main.tsx`                                                           | Montage React et chargement des styles                                                              |
 | `src/App.jsx`                                                            | Composition des pages et du panier                                                                  |
-| `src/routes.ts`                                                          | Routes partagées par le client et le serveur                                                        |
+| `shared/routes.ts`                                                          | Routes partagées par le client et le serveur                                                        |
 | `src/hooks/useShopNavigation.js`                                         | Historique, positions de défilement et transitions                                                  |
 | `src/hooks/usePageMetadata.js`                                           | Titres, descriptions et focus de navigation                                                         |
-| `src/hooks/useCart.js`, `src/domain/cart.ts`                             | Persistance, migration et mises à jour du panier                                                    |
-| `src/domain/pickup.ts`                                                   | Horaires de travail, préparation et limite à J+21 communs au client et au serveur                   |
-| `src/domain/constants.ts`                                                | Limites communes au client et au serveur                                                            |
-| `src/catalog.ts`                                                         | Produits, descriptions, formats et prix                                                             |
+| `src/hooks/useCart.js`, `shared/domain/cart.ts`                             | Persistance, migration et mises à jour du panier                                                    |
+| `shared/domain/pickup.ts`                                                   | Horaires de travail, préparation et limite à J+21 communs au client et au serveur                   |
+| `shared/domain/constants.ts`                                                | Limites communes au client et au serveur                                                            |
+| `shared/catalog.ts`                                                         | Produits, descriptions, formats et prix                                                             |
 | `src/pages/`                                                             | Accueil, catalogues, fiches et pages éditoriales                                                    |
 | `src/components/ProductPurchaseForm.jsx`                                 | Formulaire partagé par les fiches produit et Plateaux                                               |
 | `src/components/FormatOption.jsx`, `PurchaseActions.jsx`                 | Choix radio et actions d’achat communs                                                              |
@@ -101,7 +105,7 @@ Les tarifs des six produits Fromages/Épicerie sont **fictifs** : Comté 32 €/
 
 ## Page de commande
 
-La logique du parcours est répartie entre `src/Checkout.jsx` (orchestration), `src/components/checkout/` (facturation et interactions du formulaire) et `src/components/Receipt.jsx` (confirmation). Les formats et montants des lignes sont communs au panier et au récapitulatif dans `src/domain/customization.ts`. L’édition des précisions passe par `changeCartComment` et les champs extensibles partagent `useAutoResizeTextarea`.
+La logique du parcours est répartie entre `src/Checkout.jsx` (orchestration), `src/components/checkout/` (facturation et interactions du formulaire) et `src/components/Receipt.jsx` (confirmation). Les formats et montants des lignes sont communs au panier et au récapitulatif dans `shared/domain/customization.ts`. L’édition des précisions passe par `changeCartComment` et les champs extensibles partagent `useAutoResizeTextarea`.
 
 « Préparer mon retrait » ferme le panier et ouvre `/commande`, accessible directement et après rechargement. Le formulaire regroupe coordonnées, créneau, carte de démonstration et facturation ; le récapitulatif se trouve à droite sur ordinateur et se déplie sur mobile. Les informations saisies restent en mémoire lors des allers-retours dans le site, sans stocker de coordonnées bancaires.
 
@@ -109,7 +113,7 @@ Les champs de carte sont une présentation interactive : leurs valeurs restent e
 
 ## Migration TypeScript en cours
 
-Le catalogue, le métier partagé (`src/domain/`) et le serveur (`server/`) sont
+Le catalogue, le métier partagé (`shared/domain/`) et le serveur (`server/`) sont
 maintenant en TypeScript strict, ainsi que le montage React, les champs de
 commande, les sélecteurs et leurs interactions. `npm run typecheck` fait partie
 de `check`. Les modules JSX restants cohabitent avec eux grâce à `allowJs` ;
@@ -118,15 +122,15 @@ de `check`. Les modules JSX restants cohabitent avec eux grâce à `allowJs` ;
 Le serveur et les tests Node utilisent `node --import tsx` pour exécuter les
 sources TypeScript sous Node 20.19 ou supérieur. `tsx` est une dépendance runtime,
 mais ne vérifie pas les types : ce contrôle est assuré séparément par `typecheck`.
-`npm run dev`, `npm start`, `npm run orders` et les commandes de test conservent
-leur usage habituel. Les scripts d’audit lancés directement qui importent le
+`npm run dev` reste la commande locale ; `npm start` est maintenant réservé à la
+production. `npm run demo` sert la démo compilée. Les scripts d’audit lancés directement qui importent le
 métier partagé doivent également utiliser `node --import tsx`.
 
 La compilation Vite produit toujours le frontend dans `dist/`. Le serveur démarre
-avec les sources `server/` et `src/` du dépôt : déployer seulement `dist/` ne suffit
-pas. Le paiement reste simulé. Les API utilisent PostgreSQL si `DATABASE_URL` est
+avec les sources `server/`, `shared/` et `scripts/` du dépôt : déployer seulement `dist/` ne suffit
+pas. Le paiement est simulé en développement/démo et fermé en production. Les API utilisent PostgreSQL si `DATABASE_URL` est
 renseigné, sinon le stockage fichiers de démo en développement. Avec
-`NODE_ENV=production`, PostgreSQL est obligatoire ; une erreur de connexion ou
+`APP_ENV=production` ou `demo`, PostgreSQL est obligatoire ; une erreur de connexion ou
 de migration interrompt le démarrage, sans repli vers les fichiers. Better Auth
 protège l’espace boutique en mode PostgreSQL. Les e-mails de commande disposent d’une file PostgreSQL persistante et d’un connecteur Brevo, désactivé par défaut.
 
@@ -137,7 +141,7 @@ Le modèle cible et les règles provisoires sont décrits dans
 
 Le formulaire demande le nom, l’adresse e-mail et le téléphone. Une demi-journée entière d’ouverture doit séparer la demande du retrait ; la demi-journée en cours ne compte pas. Une demande passée l’après-midi, y compris entre 13 h et 16 h, exclut le lendemain matin. Le retrait reste possible jusqu’à J+21 inclus, selon les ouvertures.
 
-Horaires confirmés : mardi, mercredi, vendredi et samedi 9 h–13 h / 16 h–19 h 30 ; jeudi 9 h–13 h ; dimanche 9 h 30–13 h ; lundi fermé. Une demande passée avant l’ouverture du matin peut utiliser cette matinée entière pour la préparation. La règle et les horaires sont partagés entre navigateur et serveur dans `src/domain/pickup.ts` ; le serveur vérifie l’heure effective à réception. L’e-mail est enregistré et consultable par la boutique ; les notifications automatiques nécessitent l’activation explicite de Brevo (voir ci-dessous).
+Horaires confirmés : mardi, mercredi, vendredi et samedi 9 h–13 h / 16 h–19 h 30 ; jeudi 9 h–13 h ; dimanche 9 h 30–13 h ; lundi fermé. Une demande passée avant l’ouverture du matin peut utiliser cette matinée entière pour la préparation. La règle et les horaires sont partagés entre navigateur et serveur dans `shared/domain/pickup.ts` ; le serveur vérifie l’heure effective à réception. L’e-mail est enregistré et consultable par la boutique ; les notifications automatiques nécessitent l’activation explicite de Brevo (voir ci-dessous).
 
 ## Configuration et demandes
 
@@ -146,7 +150,7 @@ Horaires confirmés : mardi, mercredi, vendredi et samedi 9 h–13 h / 16 h–19
 | `PORT`         | `5173`                                                              |
 | `HOST`         | `127.0.0.1`                                                         |
 | `DATA_DIR`     | `.data`                                                             |
-| `DATABASE_URL` | Connexion PostgreSQL ; absence autorisée uniquement hors production |
+| `DATABASE_URL` | Connexion PostgreSQL ; absence autorisée uniquement en développement ou en test |
 | `ADMIN_TOKEN`  | Démo fichiers uniquement : `.data/admin-token`                      |
 
 Ouvrir **/gestion** pour consulter et modifier les statuts des demandes. Avec PostgreSQL, un compte boutique et son second facteur sont obligatoires. Sans PostgreSQL, seule la démo locale utilise la clé privée, jamais intégrée au code client. Les demandes sont conservées dans PostgreSQL, ou dans `.data/orders/` en mode fichiers de démo. `npm run orders` consulte le stockage configuré. Aucun e-mail ni SMS automatique n’est envoyé.
@@ -201,11 +205,11 @@ Bons connus de la démo : aucune valeur n’est attribuée automatiquement dans 
 nouvelle base. Pour **une base de démonstration uniquement** :
 
 ```sh
-npm run db:seed-demo
+npm run db:seed-demo -- --environment=demo
 ```
 
 Cette commande crée BON50 et BON100 avec leur mouvement d’émission. Elle ne
-réinitialise jamais un solde existant et refuse `NODE_ENV=production`. Les
+réinitialise jamais un solde existant et nécessite `APP_ENV=demo` ou un contexte de test. Les
 réductions GUICHARD10/BIENVENUE5 sont elles aussi désactivées tant que cette
 initialisation explicite n’a pas été lancée. En PostgreSQL, les avantages sont
 administrés dans `/gestion` → **bons et promos**. Les exemples du stockage fichiers
@@ -352,8 +356,9 @@ proxies uniquement après choix de l’hébergement : cette valeur détermine l�
 client utilisée pour limiter les tentatives. L’en-tête interne utilisé par Better
 Auth est systématiquement remplacé par le serveur ; un client ne peut pas le choisir.
 
-Pour activer « Mot de passe oublié », renseigner `BREVO_API_KEY` et
-`BREVO_SENDER_EMAIL` avec un expéditeur validé dans Brevo. Le lien expire après
+Pour activer « Mot de passe oublié », configurer Brevo et le mode d’envoi commun :
+`sandbox` vers une adresse de test en développement/démo, `live` en production.
+`disabled` empêche aussi cet envoi, même avec une clé API renseignée. Le lien expire après
 quinze minutes et n’est utilisable qu’une fois. Changer le mot de passe révoque les
 sessions, sans supprimer le second facteur. Sans configuration Brevo, le lien de
 récupération n’est pas affiché. L’envoi est direct et borné dans le temps ; en cas

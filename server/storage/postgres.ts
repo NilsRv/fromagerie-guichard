@@ -1,3 +1,5 @@
+import { bindDatabaseEnvironment } from "../db/environment.ts";
+import { appEnvironment, checkoutMode } from "../config/environment.ts";
 import { randomBytes } from "node:crypto";
 import { and, asc, desc, eq, inArray, sql } from "drizzle-orm";
 import { createDatabase } from "../db/client.ts";
@@ -17,9 +19,9 @@ import { enqueueOrderEmail } from "../email/enqueue.ts";
 import { quoteDiscount } from "../discounts.ts";
 import { ensureCatalog, readCatalog } from "../catalog/store.ts";
 import { validateCart, validateOrder } from "../validation.ts";
-import { parisTime, workPeriods } from "../../src/domain/pickup.ts";
-import type { OrderStatus, StoredOrder } from "../../src/domain/types.ts";
-import { isRecord } from "../../src/domain/types.ts";
+import { parisTime, workPeriods } from "../../shared/domain/pickup.ts";
+import type { OrderStatus, StoredOrder } from "../../shared/domain/types.ts";
+import { isRecord } from "../../shared/domain/types.ts";
 import {
   assertSameRequest,
   requestFingerprint,
@@ -117,6 +119,7 @@ export async function createPostgresStore(
 ): Promise<OrderStore> {
   const { db } = connection;
   try {
+    await bindDatabaseEnvironment(db, appEnvironment());
     // Check tables AND latest required columns. Never silently fall back to files.
     await db
       .select({ payment: orders.payment, consent: orders.consent })
@@ -176,6 +179,11 @@ export async function createPostgresStore(
           assertSameRequest(existing.requestFingerprint, fingerprint);
           return { order: await readOrder(tx, existing), created: false };
         }
+        if (checkoutMode() !== "simulation")
+          throw new RequestError(
+            503,
+            "La prise de commande est momentanément indisponible.",
+          );
         // Stable lock order: request, movement keys, voucher, slot. No network calls under locks.
         const reserveKey = `order/${id}/voucher/reserve`;
         const consumeKey = `order/${id}/voucher/consume`;

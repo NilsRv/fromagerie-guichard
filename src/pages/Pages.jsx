@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { ProductList } from "./Commerce";
 import { MapPin } from "lucide-react";
-import { products, googleUrl } from "../catalog";
+import { products, googleUrl } from "../../shared/catalog";
 import { Link, Photo, DottedLink } from "../components/ui";
 const collections = {
   "autres-produits": {

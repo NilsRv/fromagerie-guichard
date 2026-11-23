@@ -1,12 +1,19 @@
 import { RaclettePurchaseForm } from "./RaclettePurchaseForm";
 import { OccasionChoices, MealPreferences } from "./MealPreferences";
-import { lineUnitPrice, hasUnpricedExtra } from "../domain/customization";
+import {
+  lineUnitPrice,
+  hasUnpricedExtra,
+} from "../../shared/domain/customization";
 import { useState } from "react";
 import { FormatOption } from "./FormatOption";
 import { PurchaseActions } from "./PurchaseActions";
 import { MealHelp } from "./MealHelp";
-import { addCartItem } from "../domain/cart";
-import { formatPrice, productAvailable, getCatalogSnapshot } from "../catalog";
+import { addCartItem } from "../../shared/domain/cart";
+import {
+  formatPrice,
+  productAvailable,
+  getCatalogSnapshot,
+} from "../../shared/catalog";
 
 export function ProductPurchaseForm(props) {
   return props.product.id === "raclette" ? (

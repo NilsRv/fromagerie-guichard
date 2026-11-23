@@ -1,3 +1,4 @@
+import { appEnvironment } from "../config/environment.ts";
 import { validateCatalogImage } from "./webp.ts";
 import { createHash } from "node:crypto";
 import { asc, eq, sql } from "drizzle-orm";
@@ -15,10 +16,9 @@ import {
   seedProducts,
   seedExtras,
   type CatalogSnapshot,
-  type Accompaniment,
-} from "../../src/catalog.ts";
-import type { Product } from "../../src/domain/types.ts";
-import { isRecord } from "../../src/domain/types.ts";
+} from "../../shared/catalog.ts";
+import type { Product } from "../../shared/domain/types.ts";
+import { isRecord } from "../../shared/domain/types.ts";
 import { RequestError, requestId } from "../storage/contracts.ts";
 import { catalogImageNames, uploadedImagePattern } from "./images.ts";
 type Database = ReturnType<typeof createDatabase>["db"];
@@ -230,7 +230,10 @@ export async function ensureCatalog(db: Database, explicit = false) {
         .length
     )
       return;
-    if (process.env.NODE_ENV === "production" && !explicit)
+    if (
+      (appEnvironment() === "production" || appEnvironment() === "demo") &&
+      !explicit
+    )
       throw new Error(
         "Initialisez le catalogue avec db:seed-catalog avant de démarrer en production.",
       );

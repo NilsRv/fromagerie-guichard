@@ -1,10 +1,10 @@
-import { formatPickupDate, slotHours } from "../../src/domain/pickup.ts";
+import { formatPickupDate, slotHours } from "../../shared/domain/pickup.ts";
 import {
   selectionName,
   selectionFormat,
   customizationSummary,
-} from "../../src/domain/customization.ts";
-import type { StoredOrder } from "../../src/domain/types.ts";
+} from "../../shared/domain/customization.ts";
+import type { StoredOrder } from "../../shared/domain/types.ts";
 import type { EmailContent, EmailEvent } from "./types.ts";
 const escape = (value: string) =>
   value.replace(

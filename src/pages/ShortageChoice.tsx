@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import type { ShortageView } from "../domain/shortages.ts";
-import { shortageMoney as money } from "../domain/shortages.ts";
+import type { ShortageView } from "../../shared/domain/shortages.ts";
+import { shortageMoney as money } from "../../shared/domain/shortages.ts";
 import { DottedLink } from "../components/ui";
 import "../styles/shortages.css";
 export default function ShortageChoice() {

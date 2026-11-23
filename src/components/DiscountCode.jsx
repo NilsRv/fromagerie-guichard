@@ -1,6 +1,6 @@
 import { useId } from "react";
 import { X } from "lucide-react";
-import { formatPrice } from "../catalog";
+import { formatPrice } from "../../shared/catalog";
 
 export function DiscountCode({ discount, disabled }) {
   const id = useId();

@@ -1,7 +1,7 @@
 import { Check } from "lucide-react";
 import { PlateauNotes } from "./PlateauNotes";
-import { accompaniments, occasions } from "../domain/customization";
-import { formatPrice } from "../catalog";
+import { accompaniments, occasions } from "../../shared/domain/customization";
+import { formatPrice } from "../../shared/catalog";
 import { MealHelp } from "./MealHelp";
 import { FormatOption } from "./FormatOption";
 

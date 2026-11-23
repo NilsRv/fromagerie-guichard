@@ -1,6 +1,7 @@
+import { siteOrigin } from "../config/environment.ts";
 import type { VoucherTransaction } from "../db/vouchers.ts";
 import { emailDeliveries } from "../db/schema.ts";
-import type { StoredOrder } from "../../src/domain/types.ts";
+import type { StoredOrder } from "../../shared/domain/types.ts";
 import type { EmailEvent } from "./types.ts";
 import { renderOrderEmail } from "./templates.ts";
 export async function enqueueOrderEmail(
@@ -17,7 +18,7 @@ export async function enqueueOrderEmail(
       event,
       recipient: event === "accepted_shop" ? null : order.email,
       simulation: order.payment.mode === "simulation",
-      content: renderOrderEmail(event, order, process.env.BETTER_AUTH_URL),
+      content: renderOrderEmail(event, order, siteOrigin()),
     })
     .onConflictDoNothing({ target: emailDeliveries.operationKey });
 }

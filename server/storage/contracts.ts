@@ -1,12 +1,12 @@
 import { createHash } from "node:crypto";
-import { isRecord } from "../../src/domain/types.ts";
+import { isRecord } from "../../shared/domain/types.ts";
 import type {
   PickupClosure,
   DiscountQuote,
   OrderStatus,
   StoredOrder,
   ValidationResult,
-} from "../../src/domain/types.ts";
+} from "../../shared/domain/types.ts";
 
 export class RequestError extends Error {
   constructor(
@@ -16,7 +16,7 @@ export class RequestError extends Error {
     super(message);
   }
 }
-export type { PickupClosure } from "../../src/domain/types.ts";
+export type { PickupClosure } from "../../shared/domain/types.ts";
 export interface OrderStore {
   quote(
     code: unknown,

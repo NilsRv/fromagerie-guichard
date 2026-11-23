@@ -1,9 +1,12 @@
-import { MAX_PORTIONS } from "../domain/constants";
+import { MAX_PORTIONS } from "../../shared/domain/constants";
 import { useState } from "react";
 import { Minus, Plus } from "lucide-react";
-import { formatPrice, productAvailable } from "../catalog";
-import { addCartItems } from "../domain/cart";
-import { selectionTotal, hasUnpricedExtra } from "../domain/customization";
+import { formatPrice, productAvailable } from "../../shared/catalog";
+import { addCartItems } from "../../shared/domain/cart";
+import {
+  selectionTotal,
+  hasUnpricedExtra,
+} from "../../shared/domain/customization";
 import { MealPreferences } from "./MealPreferences";
 import { MealHelp } from "./MealHelp";
 import { PurchaseActions } from "./PurchaseActions";

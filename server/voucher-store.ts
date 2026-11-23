@@ -9,7 +9,7 @@ import {
 import path from "node:path";
 import { createHash, randomUUID } from "node:crypto";
 import { voucherBalances } from "./discounts.ts";
-import type { ValidatedOrder, VoucherUse } from "../src/domain/types.ts";
+import type { ValidatedOrder, VoucherUse } from "../shared/domain/types.ts";
 import { errorCode } from "./errors.ts";
 
 export async function createVoucherStore(data: string) {

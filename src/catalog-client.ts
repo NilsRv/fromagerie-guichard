@@ -3,7 +3,7 @@ import {
   getCatalogError,
   installCatalog,
   setCatalogError,
-} from "./catalog.ts";
+} from "../shared/catalog.ts";
 let pending: Promise<void> | undefined;
 export function refreshCatalog() {
   pending ??= (async () => {

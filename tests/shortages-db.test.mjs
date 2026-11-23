@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { randomUUID } from "node:crypto";
 import { fileURLToPath } from "node:url";
-import { migrate } from "drizzle-orm/node-postgres/migrator";
+import { migrate } from "./helpers/database.mjs";
 import { eq, sql } from "drizzle-orm";
 import { createDatabase } from "../server/db/client.ts";
 import {
@@ -22,7 +22,7 @@ import {
   emailDeliveries,
   auditLog,
 } from "../server/db/schema.ts";
-import { pickupDays } from "../src/domain/pickup.ts";
+import { pickupDays } from "../shared/domain/pickup.ts";
 import { demoCheckout } from "./fixtures/checkout.js";
 
 test("Manques PostgreSQL : concurrence, choix unique, crédit réutilisable, financement mixte et confidentialité", async () => {

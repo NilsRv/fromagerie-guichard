@@ -10,6 +10,7 @@ import { fileURLToPath } from "node:url";
 export async function startTestServer({
   databaseUrl = "",
   adminToken = "",
+  appEnvironment = "test",
   authSecret = randomBytes(32).toString("hex"),
 } = {}) {
   const dir = await mkdtemp(path.join(tmpdir(), "guichard-qa-"));
@@ -38,14 +39,23 @@ export async function startTestServer({
         DATA_DIR: dir,
         ADMIN_TOKEN: adminToken,
         DATABASE_URL: databaseUrl,
-        NODE_ENV: "test",
+        APP_ENV: appEnvironment,
+        NODE_ENV:
+          appEnvironment === "production" || appEnvironment === "demo"
+            ? "production"
+            : "test",
+        PAYMENT_MODE:
+          appEnvironment === "production" ? "disabled" : "simulation",
         TRUST_PROXY_HOPS: "0",
         EMAIL_DELIVERY_MODE: "disabled",
         BREVO_API_KEY: "",
         BREVO_SENDER_EMAIL: "",
         BETTER_AUTH_SECRET: authSecret,
-        PRIVATE_DATA_SECRET: authSecret,
-        BETTER_AUTH_URL: `http://localhost:${port}`,
+        PRIVATE_DATA_SECRET:
+          appEnvironment === "production"
+            ? `${authSecret}-private`
+            : authSecret,
+        BETTER_AUTH_URL: `${appEnvironment === "production" ? "https" : "http"}://localhost:${port}`,
       },
       stdio: "pipe",
     },

@@ -1,7 +1,7 @@
 import { useRef, useState } from "react";
-import type { StoredOrder } from "../../domain/types.ts";
-import type { ShortageView } from "../../domain/shortages.ts";
-import { shortageMoney as money } from "../../domain/shortages.ts";
+import type { StoredOrder } from "../../../shared/domain/types.ts";
+import type { ShortageView } from "../../../shared/domain/shortages.ts";
+import { shortageMoney as money } from "../../../shared/domain/shortages.ts";
 const states = {
   awaiting_choice: "En attente du choix client",
   resolved: "Traité",

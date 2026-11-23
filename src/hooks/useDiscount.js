@@ -1,4 +1,4 @@
-import { catalogRevision } from "../catalog";
+import { catalogRevision } from "../../shared/catalog";
 import { refreshCatalog } from "../catalog-client";
 import { useEffect, useRef, useState } from "react";
 

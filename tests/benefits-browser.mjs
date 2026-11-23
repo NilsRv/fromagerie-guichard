@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { fileURLToPath } from "node:url";
 import { mkdir } from "node:fs/promises";
-import { migrate } from "drizzle-orm/node-postgres/migrator";
+import { migrate } from "./helpers/database.mjs";
 import { createDatabase } from "../server/db/client.ts";
 import { startTestServer } from "./helpers/server.mjs";
 import { loginShop } from "./helpers/auth.mjs";

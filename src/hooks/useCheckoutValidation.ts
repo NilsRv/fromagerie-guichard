@@ -1,6 +1,6 @@
 import { useRef, useState } from "react";
 import type { FocusEvent, FormEvent } from "react";
-import { checkoutFieldError } from "../domain/checkout-fields";
+import { checkoutFieldError } from "../../shared/domain/checkout-fields";
 
 type CheckoutField = HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement;
 type FieldErrors = Record<string, string>;

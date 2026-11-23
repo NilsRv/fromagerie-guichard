@@ -7,12 +7,15 @@ import {
   selectionFormat,
   lineTotal,
   sameCartLine,
-} from "../domain/customization";
-import { MAX_QUANTITY } from "../domain/constants";
-import { changeCartComment, changeCartQuantity } from "../domain/cart";
+} from "../../shared/domain/customization";
+import { MAX_QUANTITY } from "../../shared/domain/constants";
+import {
+  changeCartComment,
+  changeCartQuantity,
+} from "../../shared/domain/cart";
 import { useEffect, useId, useRef, useState } from "react";
 import { X, Plus, Minus, Pencil } from "lucide-react";
-import { getProduct, formatPrice, lineAvailable } from "../catalog";
+import { getProduct, formatPrice, lineAvailable } from "../../shared/catalog";
 import { CartNotesPopover } from "./CartNotesPopover";
 import { MealHelp } from "./MealHelp";
 import { Dialog } from "./Dialog";

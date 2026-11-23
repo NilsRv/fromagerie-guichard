@@ -1,12 +1,12 @@
-import { getCatalogSnapshot, type CatalogSnapshot } from "../src/catalog.ts";
-import { selectionTotal } from "../src/domain/customization.ts";
+import { getCatalogSnapshot, type CatalogSnapshot } from "../shared/catalog.ts";
+import { selectionTotal } from "../shared/domain/customization.ts";
 import type {
   CartLine,
   DiscountKind,
   DiscountQuote,
   ValidationResult,
   VoucherUse,
-} from "../src/domain/types.ts";
+} from "../shared/domain/types.ts";
 
 // Demo offers only. Voucher consumption is stored separately from customer orders.
 export type DiscountOffer = {

@@ -1,6 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import { Check, X } from "lucide-react";
-import { selectionFormat, selectionName } from "../domain/customization";
+import {
+  selectionFormat,
+  selectionName,
+} from "../../shared/domain/customization";
 
 const DURATION = 5000;
 const EXIT_DURATION = 180;

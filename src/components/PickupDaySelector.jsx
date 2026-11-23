@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import { parisTime } from "../domain/pickup";
+import { parisTime } from "../../shared/domain/pickup";
 
 const asDate = (value) => new Date(`${value}T12:00:00Z`);
 const iso = (value) => value.toISOString().slice(0, 10);

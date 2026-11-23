@@ -1,10 +1,10 @@
 import { ProductPurchaseForm } from "../components/ProductPurchaseForm";
 import { ProductInformation } from "../components/ProductInformation";
-import { addCartItem } from "../domain/cart";
+import { addCartItem } from "../../shared/domain/cart";
 import { useRef, useState } from "react";
 import { ShoppingBasket } from "lucide-react";
 import { Link, Photo } from "../components/ui";
-import { products, formatPrice, productAvailable } from "../catalog";
+import { products, formatPrice, productAvailable } from "../../shared/catalog";
 import { QuickShop } from "../components/QuickShop";
 import { ProductGallery } from "../components/ProductGallery";
 

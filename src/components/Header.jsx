@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Menu, X, ShoppingBasket, ArrowLeft } from "lucide-react";
 import { Link } from "./ui";
 import { Wordmark } from "./Wordmark";
-import { navigationLinks as links } from "../routes";
+import { navigationLinks as links } from "../../shared/routes";
 export function Header({ path, count, onCart }) {
   const isCheckout = path === "/commande";
   const [menu, setMenu] = useState(false);

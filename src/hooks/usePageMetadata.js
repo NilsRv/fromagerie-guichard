@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
-import { getProduct } from "../catalog";
-import { navigationLinks as links } from "../routes";
+import { getProduct } from "../../shared/catalog";
+import { navigationLinks as links } from "../../shared/routes";
 export function usePageMetadata(path) {
   const previousPath = useRef(path);
   useEffect(() => {

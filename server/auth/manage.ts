@@ -1,3 +1,5 @@
+import { appEnvironment, databaseURL } from "../config/environment.ts";
+import { assertDatabaseEnvironment } from "../db/environment.ts";
 import { createInterface } from "node:readline/promises";
 import { Writable } from "node:stream";
 import { createDatabase } from "../db/client.ts";
@@ -7,7 +9,7 @@ if (!process.stdin.isTTY)
   throw new Error("Lancez cette commande dans un terminal interactif.");
 let hidden = false;
 const output = new Writable({
-  write(chunk, encoding, callback) {
+  write(chunk, _encoding, callback) {
     if (!hidden) process.stdout.write(chunk);
     callback();
   },
@@ -34,7 +36,8 @@ try {
   process.stdout.write("\n");
   if (password !== confirmation)
     throw new Error("Les mots de passe ne correspondent pas.");
-  connection = createDatabase(process.env.DATABASE_URL ?? "");
+  connection = createDatabase(databaseURL());
+  await assertDatabaseEnvironment(connection.db, appEnvironment());
   await provisionShopUser(
     connection.db,
     { email, name, password },

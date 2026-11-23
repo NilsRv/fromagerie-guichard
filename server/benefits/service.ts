@@ -11,7 +11,7 @@ import {
   shortageCases,
   orders,
 } from "../db/schema.ts";
-import { isRecord } from "../../src/domain/types.ts";
+import { isRecord } from "../../shared/domain/types.ts";
 import { RequestError } from "../storage/contracts.ts";
 import { voucherCodeHash } from "./codes.ts";
 import { sealEmail, openEmail } from "../email/private-content.ts";

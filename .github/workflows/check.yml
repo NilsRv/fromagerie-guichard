@@ -1,0 +1,67 @@
+name: Vérifications
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run check
+  integration:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      PGHOST: localhost
+      PGUSER: postgres
+      PGPASSWORD: postgres
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - name: Tests PostgreSQL sur des bases indépendantes
+        shell: bash
+        run: |
+          for suite in db environment-db email-db shortages-db catalog-db benefits-db; do
+            database="fromagerie_${suite//-/_}_test"
+            createdb "$database"
+            TEST_DATABASE_URL="postgresql://postgres:postgres@localhost:5432/$database" npm run "test:$suite"
+          done
+      - run: npx playwright install --with-deps chromium webkit
+      - run: npm run test:browser
+      - name: Parcours boutique sur ordinateur et mobile
+        shell: bash
+        run: |
+          for suite in auth-browser closures-browser email-browser shortages-browser catalog-browser benefits-browser; do
+            database="fromagerie_${suite//-/_}_test"
+            createdb "$database"
+            TEST_DATABASE_URL="postgresql://postgres:postgres@localhost:5432/$database" npm run "test:$suite"
+          done
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: captures-navigateur
+          path: .playwright/
+          if-no-files-found: ignore

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import Lenis from "lenis";
-import { routeName } from "../routes";
+import { routeName } from "../../shared/routes";
 export function useShopNavigation() {
   const [path, setPath] = useState(routeName);
   const lenis = useRef();

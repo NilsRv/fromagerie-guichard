@@ -15,7 +15,7 @@ import {
   uniqueIndex,
 } from "drizzle-orm/pg-core";
 
-import type { DemoPayment, Customization } from "../../src/domain/types.ts";
+import type { DemoPayment, Customization } from "../../shared/domain/types.ts";
 
 const instant = (name: string) => timestamp(name, { withTimezone: true });
 export const orderState = pgEnum("order_state", [
@@ -243,12 +243,12 @@ export const shortageCases = pgTable(
     requestId: uuid("request_id").notNull().unique(),
     fingerprint: text("fingerprint").notNull(),
     items: jsonb("items")
-      .$type<import("../../src/domain/shortages.ts").MissingLine[]>()
+      .$type<import("../../shared/domain/shortages.ts").MissingLine[]>()
       .notNull(),
     amountCents: integer("amount_cents").notNull(),
     reason: text("reason").notNull(),
     state: text("state")
-      .$type<import("../../src/domain/shortages.ts").ShortageState>()
+      .$type<import("../../shared/domain/shortages.ts").ShortageState>()
       .notNull()
       .default("awaiting_choice"),
     choice: text("choice").$type<"voucher" | "refund">(),
@@ -333,7 +333,7 @@ export const catalogProducts = pgTable("catalog_products", {
   data: jsonb("data")
     .$type<
       Omit<
-        import("../../src/domain/types.ts").Product,
+        import("../../shared/domain/types.ts").Product,
         "prices" | "pricesByPeople" | "unavailableOptions" | "unavailablePeople"
       >
     >()
@@ -466,3 +466,21 @@ export const benefitChanges = pgTable("benefit_changes", {
   actor: text("actor").notNull(),
   createdAt: instant("created_at").notNull().defaultNow(),
 });
+
+export const applicationEnvironment = pgTable(
+  "application_environment",
+  {
+    id: integer("id").primaryKey().default(1),
+    environment: text("environment")
+      .$type<import("../config/environment.ts").AppEnvironment>()
+      .notNull(),
+    boundAt: instant("bound_at").notNull().defaultNow(),
+  },
+  (t) => [
+    check("application_environment_singleton", sql`${t.id} = 1`),
+    check(
+      "application_environment_mode",
+      sql`${t.environment} IN ('development', 'demo', 'production', 'test')`,
+    ),
+  ],
+);

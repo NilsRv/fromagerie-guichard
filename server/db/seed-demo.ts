@@ -1,12 +1,17 @@
+import { appEnvironment, databaseURL } from "../config/environment.ts";
+import { assertDatabaseEnvironment } from "./environment.ts";
 import { randomUUID } from "node:crypto";
 import { createDatabase } from "./client.ts";
 import { vouchers, voucherEntries, promotions } from "./schema.ts";
 import { voucherCodeHash } from "../storage/postgres.ts";
 
-if (process.env.NODE_ENV === "production")
-  throw new Error("Bons de démonstration interdits en production.");
-const connection = createDatabase(process.env.DATABASE_URL ?? "");
+if (appEnvironment() !== "demo" && appEnvironment() !== "test")
+  throw new Error(
+    "L’initialisation des bons de démo nécessite APP_ENV=demo ou test.",
+  );
+const connection = createDatabase(databaseURL());
 try {
+  await assertDatabaseEnvironment(connection.db, appEnvironment());
   await connection.db.transaction(async (tx) => {
     for (const [code, kind, value] of [
       ["GUICHARD10", "percent", 10],

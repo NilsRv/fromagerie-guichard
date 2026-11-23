@@ -1,3 +1,4 @@
+import { siteOrigin } from "../config/environment.ts";
 import { privateDataSecret } from "../private-data.ts";
 import { createHash, createHmac, randomUUID } from "node:crypto";
 import { and, asc, eq, sql } from "drizzle-orm";
@@ -16,9 +17,12 @@ import {
 } from "../db/schema.ts";
 import { RequestError, requestId } from "../storage/contracts.ts";
 import { voucherCodeHash } from "../storage/postgres.ts";
-import { isRecord } from "../../src/domain/types.ts";
-import type { ShortageView, MissingLine } from "../../src/domain/shortages.ts";
-import { shortageMoney as money } from "../../src/domain/shortages.ts";
+import { isRecord } from "../../shared/domain/types.ts";
+import type {
+  ShortageView,
+  MissingLine,
+} from "../../shared/domain/shortages.ts";
+import { shortageMoney as money } from "../../shared/domain/shortages.ts";
 import {
   allocate,
   missingAmount,
@@ -45,7 +49,7 @@ const token = (row: Pick<Case, "id" | "tokenVersion">) =>
 const voucherCode = (id: string) =>
   `FG-${secret(`voucher/${id}`).slice(0, 32).toUpperCase()}`;
 function link(row: Case) {
-  const url = new URL("/votre-choix", process.env.BETTER_AUTH_URL);
+  const url = new URL("/votre-choix", siteOrigin());
   url.hash = token(row);
   return url.href;
 }

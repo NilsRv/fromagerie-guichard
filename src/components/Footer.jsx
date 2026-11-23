@@ -1,8 +1,8 @@
-import { navigationLinks } from "../routes";
+import { navigationLinks } from "../../shared/routes";
 import { memo, useEffect, useRef } from "react";
 import { Link } from "./ui";
 import { Wordmark } from "./Wordmark";
-import { googleUrl } from "../catalog";
+import { googleUrl } from "../../shared/catalog";
 function Footer() {
   const footer = useRef(null);
   useEffect(() => {

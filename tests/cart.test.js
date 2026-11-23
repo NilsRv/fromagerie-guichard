@@ -1,12 +1,12 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { products } from "../src/catalog.ts";
+import { products } from "../shared/catalog.ts";
 import {
   normalizeCart,
   addCartItem,
   changeCartQuantity,
-} from "../src/domain/cart.ts";
-import { MAX_QUANTITY } from "../src/domain/constants.ts";
+} from "../shared/domain/cart.ts";
+import { MAX_QUANTITY } from "../shared/domain/constants.ts";
 
 const plateau = products.find((p) => p.id === "plateau");
 test("migrates and merges legacy plateau formats without retaining client fields", () => {
@@ -91,7 +91,7 @@ test("retains independent preparations and comments through storage normalizatio
   );
 });
 test("adds a raclette assortment atomically without dropping any variety", async () => {
-  const { addCartItems } = await import("../src/domain/cart.ts");
+  const { addCartItems } = await import("../shared/domain/cart.ts");
   const raclette = products.find((p) => p.id === "raclette");
   const entries = ["Nature", "Fumée"].map((option) => ({
     product: raclette,
@@ -115,7 +115,7 @@ test("adds a raclette assortment atomically without dropping any variety", async
   );
 });
 test("rejects excess quantities without a partial addition or false success", async () => {
-  const { addCartItems } = await import("../src/domain/cart.ts");
+  const { addCartItems } = await import("../shared/domain/cart.ts");
   const initial = addCartItem([], plateau, "4/5 personnes", 19);
   assert.strictEqual(
     addCartItem(initial, plateau, "4/5 personnes", 2),
@@ -157,7 +157,7 @@ test("a malformed stored item cannot discard the other valid cart lines", () => 
   );
 });
 test("money totals remain exact for decimal prices and different preparations", async () => {
-  const { selectionTotal } = await import("../src/domain/customization.ts");
+  const { selectionTotal } = await import("../shared/domain/customization.ts");
   const cart = Array.from({ length: 10 }, (_, index) => ({
     id: "raclette",
     option: "Nature",
@@ -169,7 +169,7 @@ test("money totals remain exact for decimal prices and different preparations", 
 });
 
 test("editing a comment preserves position, merges identical preparations and rejects excess quantities", async () => {
-  const { changeCartComment } = await import("../src/domain/cart.ts");
+  const { changeCartComment } = await import("../shared/domain/cart.ts");
   const config = { occasion: "fin-de-repas", extras: [], comment: "sans bleu" };
   const first = {
     id: "plateau",
@@ -197,7 +197,7 @@ test("editing a comment preserves position, merges identical preparations and re
 
 test("cart and checkout share the same formats and cent-exact line totals", async () => {
   const { lineTotal, selectionFormat, accompanimentLabels } =
-    await import("../src/domain/customization.ts");
+    await import("../shared/domain/customization.ts");
   const raclette = {
     id: "raclette",
     option: "Nature",

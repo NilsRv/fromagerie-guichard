@@ -1,3 +1,4 @@
+import { databaseURL } from "../config/environment.ts";
 import { createFileStore } from "./files.ts";
 import { createPostgresStore } from "./postgres.ts";
 
@@ -7,9 +8,7 @@ export function createOrderStore(
   data: string,
   connection?: ReturnType<typeof createDatabase>,
 ) {
-  const url = process.env.DATABASE_URL;
+  const url = databaseURL();
   if (url) return createPostgresStore(url, connection);
-  if (process.env.NODE_ENV === "production")
-    throw new Error("DATABASE_URL est requis en production.");
   return createFileStore(data);
 }

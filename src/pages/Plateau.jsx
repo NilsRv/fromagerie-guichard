@@ -2,7 +2,7 @@ import { ProductPurchaseForm } from "../components/ProductPurchaseForm";
 import { ProductInformation } from "../components/ProductInformation";
 import { ProductGallery } from "../components/ProductGallery";
 import { Link } from "../components/ui";
-import { getProduct } from "../catalog";
+import { getProduct } from "../../shared/catalog";
 
 export function PlateauPage({ cart, onAdd, onCart }) {
   const plateau = getProduct("plateau");
