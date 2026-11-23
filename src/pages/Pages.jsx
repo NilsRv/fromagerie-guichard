@@ -25,8 +25,8 @@ function PickupNote() {
 export function Catalog({ type, cart, onAdd, onCart }) {
   const c = collections[type];
   const [filter, setFilter] = useState("Tous");
-  const all = products.filter((p) => p.category === type);
-  const tags = ["Tous", ...new Set(all.map((p) => p.tag))];
+  const all = products.filter((p) => p.category === type && p.active !== false);
+  const tags = ["Tous", ...new Set(all.map((p) => p.tag).filter(Boolean))];
   const items = filter === "Tous" ? all : all.filter((p) => p.tag === filter);
   return (
     <div className={`collection-page collection-page--${type}`}>

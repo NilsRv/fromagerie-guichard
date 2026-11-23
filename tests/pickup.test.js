@@ -6,8 +6,8 @@ import {
   pickupError,
   slotHours,
   dateOffset,
-} from "../src/domain/pickup.js";
-import { validateOrder } from "../server/validation.js";
+} from "../src/domain/pickup.ts";
+import { validateOrder } from "../server/validation.ts";
 
 test("afternoon orders exclude the following morning, including the midday break", () => {
   for (const time of [

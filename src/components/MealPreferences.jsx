@@ -37,10 +37,11 @@ export function OccasionChoices({ value, onChange }) {
 }
 export function MealPreferences({ product, value, onChange }) {
   const seasonal = product.id !== "plateau";
-  const extras = seasonal
-    ? accompaniments.slice(0, 1)
-    : value.occasion === "dinatoire"
-      ? accompaniments
+  const extras =
+    seasonal || value.occasion === "dinatoire"
+      ? accompaniments.filter((extra) =>
+          extra.compatibleProducts.includes(product.id),
+        )
       : [];
   return (
     <div className="meal-preferences">
@@ -58,6 +59,9 @@ export function MealPreferences({ product, value, onChange }) {
               >
                 <span className="meal-extra-control">
                   <input
+                    disabled={
+                      !extra.available && !value.extras.includes(extra.id)
+                    }
                     type="checkbox"
                     checked={value.extras.includes(extra.id)}
                     onChange={(e) =>
@@ -73,7 +77,11 @@ export function MealPreferences({ product, value, onChange }) {
                 </span>
                 <span className="meal-extra-copy">
                   <strong>{extra.label}</strong>
-                  <small>{extra.detail}</small>
+                  <small>
+                    {extra.available
+                      ? extra.detail
+                      : "Momentanément indisponible"}
+                  </small>
                 </span>
                 {extra.price !== undefined && (
                   <span className="meal-extra-price">

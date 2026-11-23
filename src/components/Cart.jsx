@@ -12,7 +12,7 @@ import { MAX_QUANTITY } from "../domain/constants";
 import { changeCartComment, changeCartQuantity } from "../domain/cart";
 import { useEffect, useId, useRef, useState } from "react";
 import { X, Plus, Minus, Pencil } from "lucide-react";
-import { getProduct, formatPrice } from "../catalog";
+import { getProduct, formatPrice, lineAvailable } from "../catalog";
 import { CartNotesPopover } from "./CartNotesPopover";
 import { MealHelp } from "./MealHelp";
 import { Dialog } from "./Dialog";
@@ -60,6 +60,7 @@ export function Cart({ cart, setCart, onClose, recentItems = [] }) {
     product: getProduct(x.id),
   }));
   const pricedTotal = selectionTotal(cart);
+  const unavailable = cart.some((line) => !lineAvailable(line));
   const hasUnpriced = lines.some(
     (x) => lineUnitPrice(x) === undefined || hasUnpricedExtra(x),
   );
@@ -216,7 +217,14 @@ export function Cart({ cart, setCart, onClose, recentItems = [] }) {
             {hasUnpriced && pricedTotal > 0 && (
               <p>Produits et suppléments non chiffrés à confirmer.</p>
             )}
+            {unavailable && (
+              <p role="status">
+                Un article ou un accompagnement est indisponible. Ajustez votre
+                sélection avant de continuer.
+              </p>
+            )}
             <button
+              disabled={unavailable}
               className="button"
               onClick={() => close(() => navigate("/commande"))}
             >

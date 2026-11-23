@@ -6,7 +6,7 @@ import path from "node:path";
 import { devices } from "playwright";
 import { launchBrowser } from "../tests/helpers/browser.mjs";
 import { startTestServer } from "../tests/helpers/server.mjs";
-import { MAX_QUANTITY, MAX_CART_LINES } from "../src/domain/constants.js";
+import { MAX_QUANTITY, MAX_CART_LINES } from "../src/domain/constants.ts";
 
 const server = await startTestServer();
 const { base, dir } = server;

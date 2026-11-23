@@ -4,12 +4,15 @@ import { addCartItem } from "../domain/cart";
 import { useRef, useState } from "react";
 import { ShoppingBasket } from "lucide-react";
 import { Link, Photo } from "../components/ui";
-import { products, formatPrice } from "../catalog";
+import { products, formatPrice, productAvailable } from "../catalog";
 import { QuickShop } from "../components/QuickShop";
 import { ProductGallery } from "../components/ProductGallery";
 
 function CatalogCard({ product: p, cart, onAdd, onCart, onQuickShop }) {
   const cut = Boolean(p.pricePerKg);
+  const available = cut
+    ? p.options.some((option) => productAvailable(p, option))
+    : productAvailable(p, p.options[0]);
   const atLimit = !cut && addCartItem(cart, p, p.options[0]) === cart;
   return (
     <article className="selection-product">
@@ -25,7 +28,8 @@ function CatalogCard({ product: p, cart, onAdd, onCart, onQuickShop }) {
           <button
             type="button"
             className="catalog-card-action"
-            aria-haspopup="dialog"
+            disabled={!available}
+            aria-haspopup={cut && available ? "dialog" : undefined}
             aria-label={
               cut
                 ? `Achat rapide : ${p.name}`
@@ -41,11 +45,13 @@ function CatalogCard({ product: p, cart, onAdd, onCart, onQuickShop }) {
               }
             }}
           >
-            {cut
-              ? "Choisir le poids"
-              : atLimit
-                ? "Voir le panier"
-                : "Ajouter au panier"}
+            {!available
+              ? "Indisponible"
+              : cut
+                ? "Choisir le poids"
+                : atLimit
+                  ? "Voir le panier"
+                  : "Ajouter au panier"}
             <ShoppingBasket size={16} />
           </button>
         </div>
@@ -98,7 +104,8 @@ export function ProductList({ items, cart, onAdd, onCart }) {
 }
 export function ProductPage({ product: p, cart, onAdd, onAddMany, onCart }) {
   const siblings = products.filter(
-    (item) => item.category === p.category && item.id !== p.id,
+    (item) =>
+      item.category === p.category && item.id !== p.id && item.active !== false,
   );
   return (
     <div className="product-page plateau-page">

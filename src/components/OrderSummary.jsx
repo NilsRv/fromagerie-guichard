@@ -24,7 +24,7 @@ export function OrderSummary({
   const discount = payment?.discount || 0;
   const credit = payment?.creditApplied || 0;
   const total = Math.max(0, payment?.total ?? subtotal - discount - credit);
-  const unpriced = cart.some(hasUnpricedExtra);
+  const unpriced = cart.some((line) => hasUnpricedExtra(line));
   return (
     <aside
       className="order-summary"

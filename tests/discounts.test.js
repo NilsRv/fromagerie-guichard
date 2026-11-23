@@ -3,9 +3,9 @@ import assert from "node:assert/strict";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { quoteDiscount } from "../server/discounts.js";
-import { createVoucherStore } from "../server/voucher-store.js";
-import { validateOrder } from "../server/validation.js";
+import { quoteDiscount } from "../server/discounts.ts";
+import { createVoucherStore } from "../server/voucher-store.ts";
+import { validateOrder } from "../server/validation.ts";
 import { demoCheckout } from "./fixtures/checkout.js";
 
 const items = [{ id: "plateau", option: "4/5 personnes", quantity: 1 }];

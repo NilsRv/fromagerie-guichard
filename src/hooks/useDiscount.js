@@ -1,3 +1,5 @@
+import { catalogRevision } from "../catalog";
+import { refreshCatalog } from "../catalog-client";
 import { useEffect, useRef, useState } from "react";
 
 export function useDiscount(cart, initialCode = "") {
@@ -9,6 +11,7 @@ export function useDiscount(cart, initialCode = "") {
   const [attempt, setAttempt] = useState(0);
   const controller = useRef(null);
   const cartKey = JSON.stringify(cart);
+  const catalogKey = catalogRevision();
   useEffect(() => {
     controller.current?.abort();
     if (!code) {
@@ -24,14 +27,21 @@ export function useDiscount(cart, initialCode = "") {
     fetch("/api/discounts/quote", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ code, items: JSON.parse(cartKey) }),
+      body: JSON.stringify({
+        code,
+        items: JSON.parse(cartKey),
+        catalogRevision: catalogKey,
+      }),
       signal: AbortSignal.any([request.signal, AbortSignal.timeout(15000)]),
     })
       .then(async (response) => {
         const result = await response.json();
-        if (!response.ok)
+        if (!response.ok) {
+          if (response.status === 409) await refreshCatalog().catch(() => {});
           throw new Error(result.message || "Impossible de vérifier ce code.");
-        if (!request.signal.aborted) setQuote({ ...result, cartKey });
+        }
+        if (!request.signal.aborted)
+          setQuote({ ...result, cartKey, catalogKey });
       })
       .catch((error) => {
         if (request.signal.aborted) return;
@@ -46,9 +56,13 @@ export function useDiscount(cart, initialCode = "") {
         if (!request.signal.aborted) setLoading(false);
       });
     return () => request.abort();
-  }, [code, cartKey, attempt]);
+  }, [code, cartKey, catalogKey, attempt]);
   const currentQuote =
-    quote?.cartKey === cartKey && quote.code === code ? quote : null;
+    quote?.cartKey === cartKey &&
+    quote.code === code &&
+    quote.catalogKey === catalogKey
+      ? quote
+      : null;
   return {
     input,
     setInput,

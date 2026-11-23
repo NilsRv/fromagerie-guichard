@@ -5,8 +5,15 @@ import {
   useEffect,
   useRef,
   useState,
+  useSyncExternalStore,
 } from "react";
-import { getProduct } from "./catalog";
+import {
+  getProduct,
+  products,
+  subscribeCatalog,
+  getCatalogError,
+} from "./catalog";
+import { refreshCatalog, catalogStatusKey } from "./catalog-client";
 import { collectionPaths, seasonalProducts } from "./routes";
 import { useShopNavigation } from "./hooks/useShopNavigation";
 import { usePageMetadata } from "./hooks/usePageMetadata";
@@ -22,8 +29,23 @@ import { SeasonalPage } from "./pages/Seasonal";
 import { PlateauPage } from "./pages/Plateau";
 import { ProductPage } from "./pages/Commerce";
 const CheckoutPage = lazy(() => import("./pages/Checkout"));
+const ShortageChoice = lazy(() => import("./pages/ShortageChoice"));
 const Admin = lazy(() => import("./pages/Admin"));
 export default function App() {
+  useSyncExternalStore(subscribeCatalog, catalogStatusKey, catalogStatusKey);
+  useEffect(() => {
+    const refresh = () => {
+      if (!document.hidden) void refreshCatalog().catch(() => {});
+    };
+    const timer = setInterval(refresh, 60_000);
+    window.addEventListener("focus", refresh);
+    document.addEventListener("visibilitychange", refresh);
+    return () => {
+      clearInterval(timer);
+      window.removeEventListener("focus", refresh);
+      document.removeEventListener("visibilitychange", refresh);
+    };
+  }, []);
   const { path, navigate } = useShopNavigation();
   const { cart, setCart, add: addItem, addMany: addItems } = useCart();
   const [cartOpen, setCartOpen] = useState(false);
@@ -75,7 +97,9 @@ export default function App() {
   usePageMetadata(path);
   const type = path.slice(1);
   const selectedProduct = path.startsWith("/produit/")
-    ? getProduct(path.slice("/produit/".length))
+    ? products.find(
+        (p) => p.id === path.slice("/produit/".length) && p.active !== false,
+      )
     : null;
   return (
     <NavigationProvider navigate={navigate}>
@@ -87,6 +111,18 @@ export default function App() {
         count={cart.reduce((a, c) => a + c.quantity, 0)}
         onCart={openCart}
       />
+      {getCatalogError() && (
+        <p className="page-pad" role="alert">
+          {getCatalogError()}{" "}
+          <button
+            type="button"
+            className="text-link"
+            onClick={() => void refreshCatalog().catch(() => {})}
+          >
+            Actualiser
+          </button>
+        </p>
+      )}
       <main id="main" key={path} tabIndex={-1}>
         {path === "/" ? (
           <Home />
@@ -139,6 +175,16 @@ export default function App() {
               onDraftChange={setCheckoutDraft}
               onCart={openCart}
             />
+          </Suspense>
+        ) : path === "/votre-choix" ? (
+          <Suspense
+            fallback={
+              <p className="page-pad" role="status">
+                Chargement…
+              </p>
+            }
+          >
+            <ShortageChoice />
           </Suspense>
         ) : path === "/gestion" ? (
           <Suspense

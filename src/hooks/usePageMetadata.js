@@ -20,6 +20,7 @@ export function usePageMetadata(path) {
         "/informations": "Informations & confidentialité",
         "/gestion": "Espace boutique",
         "/commande": "Votre commande",
+        "/votre-choix": "Votre choix",
       }[path];
     document.title = name
       ? `${name} — Fromagerie Guichard, Cachan`

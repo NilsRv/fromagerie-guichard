@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { checkoutFieldError as error } from "../src/domain/checkout-fields.js";
+import { checkoutFieldError as error } from "../src/domain/checkout-fields.ts";
 
 test("checkout: required fields reject whitespace and consent requires agreement", () => {
   for (const id of [

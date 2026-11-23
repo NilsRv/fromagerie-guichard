@@ -1,3 +1,5 @@
+import net from "node:net";
+import { randomBytes } from "node:crypto";
 import { spawn } from "node:child_process";
 import { once } from "node:events";
 import { mkdtemp, rm } from "node:fs/promises";
@@ -5,18 +7,45 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-export async function startTestServer() {
+export async function startTestServer({
+  databaseUrl = "",
+  adminToken = "",
+  authSecret = randomBytes(32).toString("hex"),
+} = {}) {
   const dir = await mkdtemp(path.join(tmpdir(), "guichard-qa-"));
+  const port = databaseUrl
+    ? await new Promise((resolve, reject) => {
+        const socket = net.createServer();
+        socket.on("error", reject);
+        socket.listen(0, "127.0.0.1", () => {
+          const port = socket.address().port;
+          socket.close((error) => (error ? reject(error) : resolve(port)));
+        });
+      })
+    : 0;
   const server = spawn(
     process.execPath,
-    [fileURLToPath(new URL("../../server/index.js", import.meta.url))],
+    [
+      "--import",
+      "tsx",
+      fileURLToPath(new URL("../../server/index.ts", import.meta.url)),
+    ],
     {
       env: {
         ...process.env,
-        PORT: "0",
+        PORT: String(port),
         HOST: "127.0.0.1",
         DATA_DIR: dir,
-        ADMIN_TOKEN: "",
+        ADMIN_TOKEN: adminToken,
+        DATABASE_URL: databaseUrl,
+        NODE_ENV: "test",
+        TRUST_PROXY_HOPS: "0",
+        EMAIL_DELIVERY_MODE: "disabled",
+        BREVO_API_KEY: "",
+        BREVO_SENDER_EMAIL: "",
+        BETTER_AUTH_SECRET: authSecret,
+        PRIVATE_DATA_SECRET: authSecret,
+        BETTER_AUTH_URL: `http://localhost:${port}`,
       },
       stdio: "pipe",
     },

@@ -1,8 +1,28 @@
+import { BenefitsManager } from "../components/admin/BenefitsManager";
 import { customizationSummary } from "../domain/customization";
 import "../styles/admin.css";
-import { ArrowRight } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import {
+  AdminAccess,
+  authRequest,
+  getShopSession,
+} from "../components/admin/AdminAccess";
+import { CatalogManager } from "../components/admin/CatalogManager";
+import { ShortageManager } from "../components/admin/ShortageManager";
+import { EmailNotifications } from "../components/admin/EmailNotifications";
+import { PickupClosures } from "../components/admin/PickupClosures";
 export default function Admin() {
+  const [view, setView] = useState("orders");
+  const [benefitsEditing, setBenefitsEditing] = useState(false);
+  const [catalogEditing, setCatalogEditing] = useState(false);
+  const [mode, setMode] = useState(null);
+  useEffect(() => {
+    getShopSession()
+      .then((result) => setMode(result.mode))
+      .catch(() =>
+        setError("L’espace boutique est momentanément indisponible."),
+      );
+  }, []);
   const [token, setToken] = useState("");
   const [orders, setOrders] = useState(null);
   const [error, setError] = useState("");
@@ -16,10 +36,15 @@ export default function Admin() {
         headers: { Authorization: `Bearer ${token}` },
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.message);
+      if (!res.ok) {
+        if (res.status === 401 || res.status === 403) setOrders(null);
+        throw new Error(data.message);
+      }
       setOrders(data);
+      return true;
     } catch (e) {
       setError(e.message);
+      return false;
     } finally {
       setBusy(false);
     }
@@ -35,7 +60,10 @@ export default function Admin() {
         },
         body: JSON.stringify({ status }),
       });
-      if (!res.ok) throw new Error((await res.json()).message);
+      if (!res.ok) {
+        if (res.status === 401 || res.status === 403) setOrders(null);
+        throw new Error((await res.json()).message);
+      }
       setOrders((current) =>
         current.map((o) => (o.requestId === id ? { ...o, status } : o)),
       );
@@ -51,7 +79,11 @@ export default function Admin() {
         <br />
         de <em>retrait</em>
       </h1>
-      {orders === null ? (
+      {mode === null ? (
+        <p role="status">Chargement de l’espace boutique…</p>
+      ) : orders === null && mode === "account" ? (
+        <AdminAccess onAuthenticated={() => load()} />
+      ) : orders === null ? (
         <form className="admin-login" onSubmit={load}>
           <label htmlFor="admin-key">Clé de gestion</label>
           <input
@@ -64,34 +96,113 @@ export default function Admin() {
           />
           <button className="button" disabled={busy}>
             {busy ? "Connexion…" : "Ouvrir les demandes"}
-            <ArrowRight size={18} />
           </button>
         </form>
       ) : (
         <>
           <div className="admin-toolbar">
             <p>
-              {orders.length} demande{orders.length > 1 ? "s" : ""} · Confirmez
-              le tarif et le créneau par téléphone avant de changer le statut.
+              {orders.length} demande{orders.length > 1 ? "s" : ""} ·{" "}
+              {mode === "demo-key"
+                ? "Confirmez le tarif et le créneau par téléphone avant de changer le statut."
+                : "Commandes acceptées, à préparer pour le créneau choisi."}
             </p>
+            {(mode !== "account" || view === "orders") && (
+              <button
+                className="text-link"
+                onClick={() => load()}
+                disabled={busy}
+              >
+                Actualiser
+              </button>
+            )}
             <button
               className="text-link"
-              onClick={() => load()}
-              disabled={busy}
-            >
-              Actualiser
-            </button>
-            <button
-              className="text-link"
-              onClick={() => {
-                setOrders(null);
-                setToken("");
+              onClick={async () => {
+                try {
+                  if (mode === "account") await authRequest("sign-out");
+                  setOrders(null);
+                  setToken("");
+                } catch {
+                  setError("Impossible de fermer la session. Réessayez.");
+                }
               }}
             >
               Déconnexion
             </button>
           </div>
-          {orders.length === 0 ? (
+          {mode === "account" && (
+            <nav className="admin-sections" aria-label="Gestion boutique">
+              <button
+                type="button"
+                disabled={
+                  (view === "catalog" && catalogEditing) ||
+                  (view === "benefits" && benefitsEditing)
+                }
+                aria-pressed={view === "orders"}
+                onClick={() => setView("orders")}
+              >
+                commandes
+              </button>
+              <button
+                type="button"
+                disabled={
+                  (view === "catalog" && catalogEditing) ||
+                  (view === "benefits" && benefitsEditing)
+                }
+                aria-pressed={view === "slots"}
+                onClick={() => setView("slots")}
+              >
+                créneaux
+              </button>
+              <button
+                type="button"
+                disabled={view === "benefits" && benefitsEditing}
+                aria-pressed={view === "catalog"}
+                onClick={() => setView("catalog")}
+              >
+                catalogue
+              </button>
+              <button
+                type="button"
+                disabled={
+                  (view === "catalog" && catalogEditing) ||
+                  (view === "benefits" && benefitsEditing)
+                }
+                aria-pressed={view === "emails"}
+                onClick={() => setView("emails")}
+              >
+                notifications
+              </button>
+              <button
+                type="button"
+                disabled={view === "catalog" && catalogEditing}
+                aria-pressed={view === "benefits"}
+                onClick={() => setView("benefits")}
+              >
+                bons et promos
+              </button>
+            </nav>
+          )}
+          {mode === "account" && view === "slots" ? (
+            <PickupClosures
+              orders={orders}
+              onRefreshOrders={() => load()}
+              onSessionExpired={() => setOrders(null)}
+            />
+          ) : mode === "account" && view === "catalog" ? (
+            <CatalogManager
+              onSessionExpired={() => setOrders(null)}
+              onEditingChange={setCatalogEditing}
+            />
+          ) : mode === "account" && view === "benefits" ? (
+            <BenefitsManager
+              onSessionExpired={() => setOrders(null)}
+              onEditingChange={setBenefitsEditing}
+            />
+          ) : mode === "account" && view === "emails" ? (
+            <EmailNotifications onSessionExpired={() => setOrders(null)} />
+          ) : orders.length === 0 ? (
             <p className="admin-empty">Aucune demande pour le moment.</p>
           ) : (
             <div className="admin-orders">
@@ -160,6 +271,12 @@ export default function Admin() {
                     ))}
                   </ul>
                   {o.note && <p className="admin-note">{o.note}</p>}
+                  {mode === "account" && (
+                    <ShortageManager
+                      order={o}
+                      onSessionExpired={() => setOrders(null)}
+                    />
+                  )}
                 </article>
               ))}
             </div>

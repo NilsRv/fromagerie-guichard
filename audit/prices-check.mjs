@@ -1,8 +1,8 @@
 import { demoCheckout } from "../tests/fixtures/checkout.js";
 import { launchBrowser } from "../tests/helpers/browser.mjs";
 import assert from "node:assert/strict";
-import { products, formatPrice } from "../src/catalog.js";
-import { validateOrder } from "../server/validation.js";
+import { products, formatPrice } from "../src/catalog.ts";
+import { validateOrder } from "../server/validation.ts";
 const browser = await launchBrowser();
 try {
   for (const width of [320, 390, 1440]) {

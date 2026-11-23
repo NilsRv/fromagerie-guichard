@@ -2,10 +2,10 @@ import { ProductPurchaseForm } from "../components/ProductPurchaseForm";
 import { ProductInformation } from "../components/ProductInformation";
 import { ProductGallery } from "../components/ProductGallery";
 import { Link } from "../components/ui";
-import { products } from "../catalog";
+import { getProduct } from "../catalog";
 
-const plateau = products.find((p) => p.id === "plateau");
 export function PlateauPage({ cart, onAdd, onCart }) {
+  const plateau = getProduct("plateau");
   return (
     <div className="plateau-page">
       <section
@@ -13,13 +13,26 @@ export function PlateauPage({ cart, onAdd, onCart }) {
         aria-labelledby="plateau-title"
       >
         <div className="plateau-layout">
-          <ProductGallery />
+          <ProductGallery
+            photos={[
+              { name: plateau.image, label: plateau.name },
+              {
+                name: "fromages1.webp",
+                label: "Autre composition de la fromagerie",
+              },
+              {
+                name: "plateau2.webp",
+                label: "Détail d’un plateau de la fromagerie",
+              },
+            ]}
+          />
           <div className="plateau-details">
             <h1 id="plateau-title">
               les <em>plateaux</em>
             </h1>
             <p className="plateau-description">
-              Un plateau composé selon les fromages du moment.
+              {plateau.description ??
+                "Un plateau composé selon les fromages du moment."}
             </p>
             <ProductPurchaseForm
               product={plateau}

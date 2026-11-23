@@ -1,3 +1,5 @@
+import { catalogRevision, getCatalogError, lineAvailable } from "./catalog";
+import { refreshCatalog } from "./catalog-client";
 import { MAX_COMMENT_LENGTH } from "./domain/constants";
 import { selectionTotal } from "./domain/customization";
 import { pickupDays, pickupError, slotHours } from "./domain/pickup";
@@ -28,7 +30,53 @@ export function Checkout({
   );
   const [email, setEmail] = useState(draft.email || "");
   const [now, setNow] = useState(() => new Date());
-  const choices = useMemo(() => pickupDays(now), [now]);
+  const [availability, setAvailability] = useState(null);
+  const [availabilityError, setAvailabilityError] = useState("");
+  const choices = useMemo(
+    () =>
+      pickupDays(now)
+        .map((day) => ({
+          ...day,
+          slots: day.slots.filter(
+            (slot) =>
+              availability === null ||
+              availability.some(
+                (open) => open.date === day.date && open.slots.includes(slot),
+              ),
+          ),
+        }))
+        .filter((day) => day.slots.length),
+    [now, availability],
+  );
+  useEffect(() => {
+    const controller = new AbortController();
+    fetch("/api/pickup/availability", { signal: controller.signal })
+      .then(async (res) => {
+        if (!res.ok)
+          throw new Error(
+            "Disponibilités momentanément indisponibles. Réessayez.",
+          );
+        const days = await res.json();
+        if (
+          !Array.isArray(days) ||
+          !days.every(
+            (day) => typeof day.date === "string" && Array.isArray(day.slots),
+          )
+        )
+          throw new Error(
+            "Disponibilités momentanément indisponibles. Réessayez.",
+          );
+        setAvailability(days);
+        setAvailabilityError("");
+      })
+      .catch((error) => {
+        if (error.name !== "AbortError")
+          setAvailabilityError(
+            "Impossible de vérifier les créneaux. Réessayez dans un instant.",
+          );
+      });
+    return () => controller.abort();
+  }, [now]);
   const [date, setDate] = useState(() => draft.date || choices[0]?.date || "");
   const [slot, setSlot] = useState(
     () => draft.slot || choices[0]?.slots[0] || "",
@@ -95,11 +143,28 @@ export function Checkout({
   }
   async function submit(event) {
     event.preventDefault();
-    if (busy || discount.loading) return;
+    if (
+      busy ||
+      discount.loading ||
+      getCatalogError() ||
+      cart.some((line) => !lineAvailable(line))
+    )
+      return;
     if (!validation.validate(event.currentTarget)) return;
     const fresh = new Date();
     setNow(fresh);
     const latestProblem = pickupError(date, slot, fresh);
+    if (availabilityError || availability === null) {
+      setError(
+        availabilityError ||
+          "Vérification des créneaux en cours. Réessayez dans un instant.",
+      );
+      return;
+    }
+    if (!choices.some((day) => day.date === date && day.slots.includes(slot))) {
+      setError("Ce créneau n’est plus disponible. Choisissez un autre moment.");
+      return;
+    }
     if (latestProblem) {
       setError(latestProblem);
       return;
@@ -112,6 +177,7 @@ export function Checkout({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           requestId: id.current,
+          catalogRevision: catalogRevision(),
           name,
           phone,
           email,
@@ -121,6 +187,7 @@ export function Checkout({
           consent,
           billingAddress,
           discountCode: discount.code || undefined,
+          expectedTotal: total,
           payment: {
             method: total === 0 ? "none" : "card",
             mode: "simulation",
@@ -130,8 +197,11 @@ export function Checkout({
         signal: AbortSignal.timeout(15000),
       });
       const result = await res.json();
-      if (!res.ok)
+      if (!res.ok) {
+        if (res.status === 409 || res.status === 400)
+          await refreshCatalog().catch(() => {});
         throw new Error(result.message || "Une erreur est survenue.");
+      }
       onSubmitted({
         ...result,
         name: name.trim(),
@@ -139,11 +209,12 @@ export function Checkout({
         email: email.trim(),
         date,
         slot,
-        items: cart,
+        items: result.items ?? cart,
         billingAddress: { ...billingAddress, name: name.trim() },
         note,
       });
     } catch (e) {
+      setNow(new Date());
       discount.refresh();
       setError(
         e.name === "TimeoutError"
@@ -351,6 +422,12 @@ export function Checkout({
               id="customer-consent"
               error={validation.errors["customer-consent"]}
             />
+            {cart.some((line) => !lineAvailable(line)) && (
+              <p className="form-error" role="alert">
+                Un article ou un accompagnement est indisponible. Modifiez votre
+                sélection avant de continuer.
+              </p>
+            )}
             {error && (
               <p className="form-error" role="alert">
                 {error}
@@ -359,7 +436,13 @@ export function Checkout({
             <button
               type="submit"
               className="button"
-              disabled={busy || discount.loading || Boolean(problem)}
+              disabled={
+                busy ||
+                discount.loading ||
+                Boolean(problem) ||
+                Boolean(getCatalogError()) ||
+                cart.some((line) => !lineAvailable(line))
+              }
             >
               {busy
                 ? "Traitement en cours…"

@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import assert from "node:assert/strict";
 const dir = await mkdtemp(path.join(tmpdir(), "guichard-interactions-"));
-const server = spawn(process.execPath, ["server/index.js"], {
+const server = spawn(process.execPath, ["--import", "tsx", "server/index.ts"], {
   env: { ...process.env, PORT: "0", DATA_DIR: dir },
   stdio: ["ignore", "pipe", "pipe"],
 });

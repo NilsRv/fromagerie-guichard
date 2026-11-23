@@ -1,6 +1,6 @@
 import { launchBrowser } from "../tests/helpers/browser.mjs";
 import assert from "node:assert/strict";
-import { products } from "../src/catalog.js";
+import { products } from "../src/catalog.ts";
 const browser = await launchBrowser();
 try {
   for (const width of [390, 1440]) {

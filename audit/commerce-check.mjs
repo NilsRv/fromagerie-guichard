@@ -1,7 +1,7 @@
 import { launchBrowser } from "../tests/helpers/browser.mjs";
 import assert from "node:assert/strict";
 import { writeFile } from "node:fs/promises";
-import { products, plateauProductPaths } from "../src/catalog.js";
+import { products, plateauProductPaths } from "../src/catalog.ts";
 const base = process.env.AUDIT_URL || "http://localhost:5174";
 const browser = await launchBrowser();
 const results = [];

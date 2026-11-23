@@ -6,7 +6,7 @@ import { FormatOption } from "./FormatOption";
 import { PurchaseActions } from "./PurchaseActions";
 import { MealHelp } from "./MealHelp";
 import { addCartItem } from "../domain/cart";
-import { formatPrice } from "../catalog";
+import { formatPrice, productAvailable, getCatalogSnapshot } from "../catalog";
 
 export function ProductPurchaseForm(props) {
   return props.product.id === "raclette" ? (
@@ -16,26 +16,53 @@ export function ProductPurchaseForm(props) {
   );
 }
 function StandardProductPurchaseForm({ product, cart, onAdd }) {
+  const initialOption =
+    product.options.find((option) =>
+      product.peopleOptions
+        ? product.peopleOptions.some((count) =>
+            productAvailable(product, option, count),
+          )
+        : productAvailable(product, option),
+    ) ?? product.options[0];
   const people = product.id === "plateau";
   const seasonal = product.id === "fondue";
   const configurable = people || seasonal;
   const [customization, setCustomization] = useState({
     ...(people
       ? { occasion: "fin-de-repas" }
-      : { people: product.peopleOptions?.[0] ?? 2 }),
+      : {
+          people:
+            product.peopleOptions?.find((count) =>
+              productAvailable(product, initialOption, count),
+            ) ??
+            product.peopleOptions?.[0] ??
+            2,
+        }),
     extras: [],
     comment: "",
   });
   function changeCustomization(value) {
     setCustomization(value);
   }
-  const [option, setOption] = useState(product.options[0]);
+  const [option, setOption] = useState(initialOption);
   const price = lineUnitPrice({
     id: product.id,
     option,
     ...(configurable ? { customization } : {}),
   });
+  const available =
+    productAvailable(
+      product,
+      option,
+      seasonal ? customization.people : undefined,
+    ) &&
+    !customization.extras.some(
+      (id) =>
+        !getCatalogSnapshot().extras.find((extra) => extra.id === id)
+          ?.available,
+    );
   const canAdd =
+    available &&
     addCartItem(
       cart,
       product,
@@ -111,6 +138,7 @@ function StandardProductPurchaseForm({ product, cart, onAdd }) {
               key={value}
               name={people ? "plateau-people" : "product-format"}
               value={value}
+              disabled={!productAvailable(product, value)}
               checked={option === value}
               onChange={() => {
                 setOption(value);
@@ -143,6 +171,7 @@ function StandardProductPurchaseForm({ product, cart, onAdd }) {
                 name="fondue-people"
                 value={count}
                 label={`${count} personnes`}
+                disabled={!productAvailable(product, option, count)}
                 checked={customization.people === count}
                 onChange={() =>
                   changeCustomization({ ...customization, people: count })
@@ -178,7 +207,9 @@ function StandardProductPurchaseForm({ product, cart, onAdd }) {
       )}
       {!canAdd && (
         <p className="meal-price-note" role="status">
-          Votre panier a atteint sa limite pour cette sélection.
+          {available
+            ? "Votre panier a atteint sa limite pour cette sélection."
+            : "Cette sélection est momentanément indisponible."}
         </p>
       )}
       <PurchaseActions disabled={!canAdd} />

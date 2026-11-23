@@ -5,14 +5,16 @@ import { createPortal } from "react-dom";
 import { Plus, X } from "lucide-react";
 import { Link, Photo } from "./ui";
 import { QuantitySelect } from "./QuantitySelect";
-import { formatPrice } from "../catalog";
+import { formatPrice, productAvailable } from "../catalog";
 
 export function QuickShop({ product: p, trigger, cart, onAdd, onClose }) {
   const dialog = useRef(null);
   const timer = useRef(null);
   const closing = useRef(false);
   const [leaving, setLeaving] = useState(false);
-  const [option, setOption] = useState(p.options[0]);
+  const [option, setOption] = useState(
+    p.options.find((option) => productAvailable(p, option)) ?? p.options[0],
+  );
   const [quantity, setQuantity] = useState(1);
   const titleId = useId();
   const existing =
@@ -135,6 +137,7 @@ export function QuickShop({ product: p, trigger, cart, onAdd, onClose }) {
                   {p.options.map((o) => (
                     <label className="plateau-format" key={o}>
                       <input
+                        disabled={!productAvailable(p, o)}
                         type="radio"
                         name={`quick-format-${p.id}`}
                         value={o}

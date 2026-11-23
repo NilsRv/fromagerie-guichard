@@ -74,7 +74,11 @@ export function Photo({
 }) {
   return (
     <img
-      src={images[`../../assets/${name}`]}
+      src={
+        name?.startsWith("/api/catalog/images/")
+          ? name
+          : images[`../../assets/${name}`]
+      }
       alt={alt}
       className={className}
       loading={priority ? "eager" : "lazy"}

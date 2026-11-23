@@ -405,3 +405,11 @@
 .selection-price > span {
   font-variant-numeric: lining-nums;
 }
+.plateau-format input:disabled + span {
+  opacity: 0.4;
+  cursor: default;
+}
+.catalog-card-action:disabled {
+  opacity: 0.6;
+  cursor: default;
+}

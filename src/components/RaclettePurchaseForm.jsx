@@ -1,9 +1,9 @@
 import { MAX_PORTIONS } from "../domain/constants";
 import { useState } from "react";
 import { Minus, Plus } from "lucide-react";
-import { formatPrice } from "../catalog";
+import { formatPrice, productAvailable } from "../catalog";
 import { addCartItems } from "../domain/cart";
-import { selectionTotal } from "../domain/customization";
+import { selectionTotal, hasUnpricedExtra } from "../domain/customization";
 import { MealPreferences } from "./MealPreferences";
 import { MealHelp } from "./MealHelp";
 import { PurchaseActions } from "./PurchaseActions";
@@ -49,6 +49,11 @@ export function RaclettePurchaseForm({ product, cart, onAddMany }) {
   }
   return (
     <form className="plateau-form raclette-composer" onSubmit={submit}>
+      {!productAvailable(product) && (
+        <p className="meal-price-note" role="status">
+          La raclette est momentanément indisponible.
+        </p>
+      )}
       <fieldset
         className="plateau-formats raclette-varieties"
         aria-label="Variétés et portions de raclette"
@@ -84,6 +89,7 @@ export function RaclettePurchaseForm({ product, cart, onAddMany }) {
                   <Minus size={16} />
                 </button>
                 <input
+                  disabled={!productAvailable(product, option)}
                   type="number"
                   inputMode="numeric"
                   min={0}
@@ -98,7 +104,10 @@ export function RaclettePurchaseForm({ product, cart, onAddMany }) {
                 <button
                   type="button"
                   aria-label={`Ajouter une portion de ${option}`}
-                  disabled={portions[option] === MAX_PORTIONS}
+                  disabled={
+                    portions[option] === MAX_PORTIONS ||
+                    !productAvailable(product, option)
+                  }
                   onClick={() => setCount(option, portions[option] + 1)}
                 >
                   <Plus size={16} />
@@ -122,15 +131,15 @@ export function RaclettePurchaseForm({ product, cart, onAddMany }) {
               : "0 portion · 0 g"}
           </p>
         </div>
-        {preferences.extras.includes("charcuterie") && (
+        {hasUnpricedExtra({ customization: preferences }) && (
           <p className="meal-price-note">
             Supplément charcuterie en plus, à confirmer par la boutique.
           </p>
         )}
         {entries.length > 0 && !canAdd && (
           <p className="meal-price-note" role="status">
-            Le panier est plein. Ajustez votre sélection avant d’ajouter ces
-            portions.
+            Ajustez votre sélection : une variété est indisponible ou la limite
+            du panier est atteinte.
           </p>
         )}
         <PurchaseActions disabled={!canAdd} />

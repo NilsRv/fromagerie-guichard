@@ -4,7 +4,7 @@ import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 const dir = await mkdtemp(path.join(tmpdir(), "guichard-audit-"));
-const server = spawn(process.execPath, ["server/index.js"], {
+const server = spawn(process.execPath, ["--import", "tsx", "server/index.ts"], {
   env: { ...process.env, PORT: "0", DATA_DIR: dir },
   stdio: ["ignore", "pipe", "pipe"],
 });
@@ -35,12 +35,10 @@ try {
       home: await page.evaluate(() => ({
         height: document.body.scrollHeight,
         overflow: document.documentElement.scrollWidth > innerWidth,
-        resources: performance
-          .getEntriesByType("resource")
-          .map((x) => ({
-            url: x.name.split("/").pop(),
-            bytes: x.transferSize,
-          })),
+        resources: performance.getEntriesByType("resource").map((x) => ({
+          url: x.name.split("/").pop(),
+          bytes: x.transferSize,
+        })),
         smallText: [...document.querySelectorAll("p,a,button,span")]
           .filter(
             (e) =>

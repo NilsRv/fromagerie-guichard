@@ -1,7 +1,7 @@
 import { demoCheckout } from "./fixtures/checkout.js";
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { validateOrder } from "../server/validation.js";
+import { validateOrder } from "../server/validation.ts";
 const now = new Date("2026-10-09T12:00:00Z");
 const order = () => ({
   ...demoCheckout,
@@ -234,7 +234,7 @@ test("malformed preference objects and dates are rejected without throwing", () 
 });
 test("comments and portions use the same limits as the purchase forms", async () => {
   const { MAX_COMMENT_LENGTH, MAX_PORTIONS } =
-    await import("../src/domain/constants.js");
+    await import("../src/domain/constants.ts");
   const o = order();
   o.items = [
     {
