@@ -221,3 +221,50 @@ test("cart and checkout share the same formats and cent-exact line totals", asyn
   );
   assert.equal(lineTotal({ id: "inconnu", quantity: 1 }), undefined);
 });
+
+test("confirmed prices remain frozen while cart prices still reject supplied snapshots", async () => {
+  const { orderLineTotal, lineTotal } =
+    await import("../shared/domain/customization.ts");
+  const saved = {
+    id: "raclette",
+    name: "Raclette",
+    option: "Nature",
+    quantity: 3,
+    unitPrice: 12.34,
+    customization: { portions: 1, extras: [], comment: "" },
+  };
+  assert.equal(orderLineTotal(saved), 37.02);
+  assert.equal(
+    lineTotal(saved),
+    20.7,
+    "Cart pricing must ignore a client-supplied unitPrice",
+  );
+  assert.equal(orderLineTotal({ ...saved, id: "archived", unitPrice: 0 }), 0);
+  assert.equal(orderLineTotal({ ...saved, unitPrice: undefined }), undefined);
+});
+
+test("cart identity is stable for reordered extras and unambiguous product/option pairs", async () => {
+  const { cartLineKey, sameCartLine } =
+    await import("../shared/domain/customization.ts");
+  const line = {
+    id: "plateau",
+    option: "4/5 personnes",
+    quantity: 1,
+    customization: { extras: ["fruits", "coing"], comment: " sans bleu " },
+  };
+  const reordered = {
+    ...line,
+    quantity: 3,
+    customization: {
+      ...line.customization,
+      extras: ["coing", "fruits"],
+      comment: "sans bleu",
+    },
+  };
+  assert.equal(cartLineKey(line), cartLineKey(reordered));
+  assert.equal(sameCartLine(line, reordered), true);
+  assert.notEqual(
+    cartLineKey({ id: "ab", option: "c", quantity: 1 }),
+    cartLineKey({ id: "a", option: "bc", quantity: 1 }),
+  );
+});

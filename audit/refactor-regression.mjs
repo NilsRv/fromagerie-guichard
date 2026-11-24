@@ -154,6 +154,7 @@ try {
         exact: true,
       })
       .click();
+    await page.getByRole("button", { name: /^Ouvrir le panier/ }).click();
     await capture("cart");
     await page
       .getByRole("button", { name: "Préparer mon retrait", exact: true })

@@ -31,7 +31,7 @@
 - Le serveur valide les données indépendamment du navigateur et enregistre une demande dans `.data/orders/`. Aucun faux écran de confirmation : le succès ne s’affiche qu’après l’écriture serveur.
 - Référence unique et protection contre les doublons lors d’un nouvel essai réseau. Enregistrement exclusif par identifiant de requête. Les données transmises pour les produits sont recoupées avec le catalogue serveur.
 - Statut initial « À confirmer ». La boutique confirme par téléphone le prix, les disponibilités et l’horaire. Paiement sur place uniquement. Aucune livraison ni paiement en ligne.
-- Règle remplacée le 21 novembre 2026 : une demi-journée complète de préparation, retrait jusqu’à J+21 inclus. Horaires confirmés par le propriétaire : mardi/mercredi/vendredi/samedi 9 h–13 h et 16 h–19 h 30 ; jeudi 9 h–13 h ; dimanche 9 h 30–13 h ; lundi fermé. Calcul commun au client et au serveur dans `src/domain/pickup.js`. Les demandes passées l’après-midi excluent le lendemain matin.
+- Règle remplacée le 21 novembre 2026 : une demi-journée complète de préparation, retrait jusqu’à J+21 inclus. Horaires confirmés par le propriétaire : mardi/mercredi/vendredi/samedi 9 h–13 h et 16 h–19 h 30 ; jeudi 9 h–13 h ; dimanche 9 h 30–13 h ; lundi fermé. Calcul commun au client et au serveur dans `shared/domain/pickup.ts`. Les demandes passées l’après-midi excluent le lendemain matin.
 - L’espace `/gestion` liste les demandes et permet de les passer à Confirmée, Prête, Retirée ou Annulée. Accès par clé privée locale, jamais incluse dans le JavaScript public. La clé peut être fournie via `ADMIN_TOKEN`.
 - La boutique doit consulter cet espace : aucune notification SMS/e-mail n’est raccordée à un compte réel. Aucun e-mail marchand ou compte de paiement n’a été inventé.
 - Le serveur local écoute par défaut sur `127.0.0.1`. Une mise en production nécessite un hébergement Node avec disque persistant, HTTPS et configuration de la clé de gestion. Un hébergement statique seul ne prendrait pas en charge les demandes.
@@ -75,7 +75,7 @@ Ces décisions remplacent les choix de couleur et de présentation de la premiè
 - Empilement actif sur ordinateur. Sur mobile, sur écrans très courts et en mode réduction des animations, les panneaux restent dans le flux pour conserver le texte et les liens accessibles.
 - Avis Google : accès finalement possible en ouvrant le lien public direct des avis dans la session Chrome habituelle, sans changer les réglages de sécurité. Capture et lecture visuelle de la fiche le 9 octobre 2026 : **4,9/5, 65 avis**.
 - Un avis effectivement lu, de **Sutanya**, cinq étoiles, visite en mars, a été intégré sous forme d’extrait court attribué. Aucun autre auteur ou texte n’a été inventé. La section affiche cet avis et un lien vers les 65 avis ; ce n’est pas un flux automatique. Ajouter d’autres avis exigera de les lire et vérifier également.
-- Données et provenance dans `src/reviews.js`. Source : https://www.google.com/maps/place/Fromagerie+Guichard/data=!4m7!3m6!1s0x47e671ae02df1f9d:0x4c066f81589ba48b!8m2!3d48.794184!4d2.3365526!9m1!1b1?hl=fr
+- Données et provenance dans `src/reviews.ts`. Source : https://www.google.com/maps/place/Fromagerie+Guichard/data=!4m7!3m6!1s0x47e671ae02df1f9d:0x4c066f81589ba48b!8m2!3d48.794184!4d2.3365526!9m1!1b1?hl=fr
 
 ## Révision du 10 octobre 2026 — cadre continu et hero
 

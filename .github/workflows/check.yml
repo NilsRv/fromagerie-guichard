@@ -51,6 +51,7 @@ jobs:
           done
       - run: npx playwright install --with-deps chromium webkit
       - run: npm run test:browser
+      - run: npm run test:contracts-browser
       - name: Parcours boutique sur ordinateur et mobile
         shell: bash
         run: |

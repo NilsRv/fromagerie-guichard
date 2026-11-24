@@ -6,7 +6,6 @@ import { resetPasswordSender } from "./recovery.ts";
 import * as schema from "./schema.ts";
 
 import { authSettings } from "../config/environment.ts";
-export { authSettings } from "../config/environment.ts";
 export function createShopAuth(
   db: ReturnType<typeof createDatabase>["db"],
   sendResetPassword = resetPasswordSender(),

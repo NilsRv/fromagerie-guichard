@@ -1,3 +1,4 @@
+import { voucherCodeHash } from "../server/benefits/codes.ts";
 import { createBenefitsService } from "../server/benefits/service.ts";
 import assert from "node:assert/strict";
 import { test } from "node:test";
@@ -6,10 +7,7 @@ import { fileURLToPath } from "node:url";
 import { migrate } from "./helpers/database.mjs";
 import { eq, sql } from "drizzle-orm";
 import { createDatabase } from "../server/db/client.ts";
-import {
-  createPostgresStore,
-  voucherCodeHash,
-} from "../server/storage/postgres.ts";
+import { createPostgresStore } from "../server/storage/postgres.ts";
 import { createShortageService } from "../server/shortages/service.ts";
 import { createEmailQueue } from "../server/email/queue.ts";
 import {

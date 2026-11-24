@@ -12,7 +12,7 @@ import {
   voucherEntries,
   orderItems,
 } from "../server/db/schema.ts";
-import { voucherCodeHash } from "../server/storage/postgres.ts";
+import { voucherCodeHash } from "../server/benefits/codes.ts";
 import { createPostgresStore } from "../server/storage/postgres.ts";
 import { loginShop } from "./helpers/auth.mjs";
 import { startTestServer } from "./helpers/server.mjs";

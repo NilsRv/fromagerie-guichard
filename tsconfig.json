@@ -6,8 +6,6 @@
     "moduleResolution": "Bundler",
     "jsx": "react-jsx",
     "strict": true,
-    "allowJs": true,
-    "checkJs": false,
     "noEmit": true,
     "isolatedModules": true,
     "verbatimModuleSyntax": true,
@@ -18,5 +16,12 @@
     "noUnusedLocals": true,
     "noUnusedParameters": true
   },
-  "include": ["src", "shared", "server", "vite.config.ts", "drizzle.config.ts"]
+  "include": [
+    "src",
+    "shared",
+    "server",
+    "scripts",
+    "vite.config.ts",
+    "drizzle.config.ts"
+  ]
 }

@@ -1,4 +1,4 @@
-import { privateDataSecret } from "../private-data.ts";
+import { privateDataSecret } from "../config/environment.ts";
 import {
   createCipheriv,
   createDecipheriv,

@@ -1,3 +1,6 @@
+import type { emailSettings } from "../config/environment.ts";
+export type DeliveryConfig = NonNullable<ReturnType<typeof emailSettings>>;
+
 export type EmailEvent =
   | "accepted_customer"
   | "accepted_shop"

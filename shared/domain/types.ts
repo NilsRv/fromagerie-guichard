@@ -104,6 +104,11 @@ export interface StoredOrder extends ValidatedOrder {
   createdAt: string;
   updatedAt?: string;
 }
+export type OrderConfirmation = Pick<
+  StoredOrder,
+  "reference" | "status" | "payment" | "items"
+>;
+
 export interface VoucherUse {
   requestId: string;
   code: string;

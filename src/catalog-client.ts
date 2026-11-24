@@ -1,3 +1,4 @@
+import { isCatalogSnapshot } from "./api/contracts";
 import {
   catalogRevision,
   getCatalogError,
@@ -13,13 +14,8 @@ export function refreshCatalog() {
         cache: "no-store",
       });
       if (!response.ok) throw new Error("Catalogue indisponible.");
-      const result = await response.json();
-      if (
-        !Number.isSafeInteger(result.revision) ||
-        !Array.isArray(result.products) ||
-        !Array.isArray(result.extras)
-      )
-        throw new Error("Catalogue invalide.");
+      const result: unknown = await response.json();
+      if (!isCatalogSnapshot(result)) throw new Error("Catalogue invalide.");
       installCatalog(result);
     } catch (error) {
       setCatalogError(

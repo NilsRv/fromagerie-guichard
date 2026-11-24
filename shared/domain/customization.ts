@@ -6,7 +6,13 @@ import {
 } from "../catalog.ts";
 import type { CatalogSnapshot } from "../catalog.ts";
 import { isRecord } from "./types.ts";
-import type { CartLine, Customization, Occasion, Product } from "./types.ts";
+import type {
+  CartLine,
+  Customization,
+  Occasion,
+  OrderLine,
+  Product,
+} from "./types.ts";
 
 export { catalogExtras as accompaniments } from "../catalog.ts";
 export const occasions: Record<
@@ -150,6 +156,13 @@ export function lineTotal(
     ? undefined
     : (Math.round(unitPrice * 100) * (line.quantity ?? 1)) / 100;
 }
+// Confirmations use the immutable server price, never the current catalogue.
+// Keep this separate from cart pricing: a client-supplied unitPrice is not trusted.
+export function orderLineTotal(line: OrderLine) {
+  return line.unitPrice === undefined
+    ? undefined
+    : (Math.round(line.unitPrice * 100) * line.quantity) / 100;
+}
 export function selectionTotal(
   lines: CartLine[],
   catalog: CatalogSnapshot = getCatalogSnapshot(),
@@ -184,20 +197,22 @@ export function hasUnpricedExtra(
       catalog.extras.find((extra) => extra.id === id)?.price === undefined,
   );
 }
+export function cartLineKey(line: CartLine) {
+  const config = line.customization;
+  return JSON.stringify([
+    line.id,
+    line.option,
+    config
+      ? [
+          config.occasion,
+          config.people,
+          config.portions,
+          [...config.extras].sort(),
+          config.comment.trim(),
+        ]
+      : null,
+  ]);
+}
 export function sameCartLine(a: CartLine, b: CartLine) {
-  const key = (c?: Customization) =>
-    c
-      ? JSON.stringify([
-          c.occasion,
-          c.people,
-          c.portions,
-          [...c.extras].sort(),
-          c.comment.trim(),
-        ])
-      : "";
-  return (
-    a.id === b.id &&
-    a.option === b.option &&
-    key(a.customization) === key(b.customization)
-  );
+  return cartLineKey(a) === cartLineKey(b);
 }

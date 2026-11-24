@@ -29,6 +29,7 @@ n’est pas intégré). Configuration et préparation des bases : [Environnement
 ```sh
 npm run check
 npm run test:browser
+npm run test:contracts-browser
 npm run test:commerce
 npm run test:checkout
 ```
@@ -70,26 +71,26 @@ Les tarifs des plateaux et de l’épicerie restent ceux de la maquette. Les rac
 | Emplacement                                                              | Responsabilité                                                                                      |
 | ------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------- |
 | `src/main.tsx`                                                           | Montage React et chargement des styles                                                              |
-| `src/App.jsx`                                                            | Composition des pages et du panier                                                                  |
-| `shared/routes.ts`                                                          | Routes partagées par le client et le serveur                                                        |
-| `src/hooks/useShopNavigation.js`                                         | Historique, positions de défilement et transitions                                                  |
-| `src/hooks/usePageMetadata.js`                                           | Titres, descriptions et focus de navigation                                                         |
-| `src/hooks/useCart.js`, `shared/domain/cart.ts`                             | Persistance, migration et mises à jour du panier                                                    |
-| `shared/domain/pickup.ts`                                                   | Horaires de travail, préparation et limite à J+21 communs au client et au serveur                   |
-| `shared/domain/constants.ts`                                                | Limites communes au client et au serveur                                                            |
-| `shared/catalog.ts`                                                         | Produits, descriptions, formats et prix                                                             |
+| `src/App.tsx`                                                            | Composition des pages et du panier                                                                  |
+| `shared/routes.ts`                                                       | Routes partagées par le client et le serveur                                                        |
+| `src/hooks/useShopNavigation.ts`                                         | Historique, positions de défilement et transitions                                                  |
+| `src/hooks/usePageMetadata.ts`                                           | Titres, descriptions et focus de navigation                                                         |
+| `src/hooks/useCart.ts`, `shared/domain/cart.ts`                          | Persistance, migration et mises à jour du panier                                                    |
+| `shared/domain/pickup.ts`                                                | Horaires de travail, préparation et limite à J+21 communs au client et au serveur                   |
+| `shared/domain/constants.ts`                                             | Limites communes au client et au serveur                                                            |
+| `shared/catalog.ts`                                                      | Produits, descriptions, formats et prix                                                             |
 | `src/pages/`                                                             | Accueil, catalogues, fiches et pages éditoriales                                                    |
-| `src/components/ProductPurchaseForm.jsx`                                 | Formulaire partagé par les fiches produit et Plateaux                                               |
-| `src/components/FormatOption.jsx`, `PurchaseActions.jsx`                 | Choix radio et actions d’achat communs                                                              |
-| `src/components/MealPreferences.jsx`, `MealHelp.jsx`, `PlateauNotes.jsx` | Accompagnements, aides et précisions                                                                |
-| `src/components/RaclettePurchaseForm.jsx`                                | Composition et ajout atomique de l’assortiment                                                      |
-| `src/components/ProductInformation.jsx`                                  | Composition, allergènes et retrait                                                                  |
-| `src/components/ProductGallery.jsx`                                      | Galerie à balayage ; photo statique sans logique de carrousel pour une image unique                 |
-| `src/components/QuickShop.jsx`, `QuantitySelect.jsx`                     | Choix du poids, quantité et achat rapide                                                            |
-| `src/components/Header.jsx`, `Footer.jsx`, `Cart.jsx`                    | Navigation, pied de page et panier                                                                  |
+| `src/components/ProductPurchaseForm.tsx`                                 | Formulaire partagé par les fiches produit et Plateaux                                               |
+| `src/components/FormatOption.tsx`, `PurchaseActions.tsx`                 | Choix radio et actions d’achat communs                                                              |
+| `src/components/MealPreferences.tsx`, `MealHelp.tsx`, `PlateauNotes.tsx` | Accompagnements, aides et précisions                                                                |
+| `src/components/RaclettePurchaseForm.tsx`                                | Composition et ajout atomique de l’assortiment                                                      |
+| `src/components/ProductInformation.tsx`                                  | Composition, allergènes et retrait                                                                  |
+| `src/components/ProductGallery.tsx`                                      | Galerie à balayage ; photo statique sans logique de carrousel pour une image unique                 |
+| `src/components/QuickShop.tsx`, `QuantitySelect.tsx`                     | Choix du poids, quantité et achat rapide                                                            |
+| `src/components/Header.tsx`, `Footer.tsx`, `Cart.tsx`                    | Navigation, pied de page et panier                                                                  |
 | `src/styles/index.css`                                                   | Ordre explicite des feuilles de styles                                                              |
 | `src/styles/`                                                            | Styles regroupés par responsabilité : base, panier, accueil, navigation, produits, quick shop, etc. |
-| `src/pages/Admin.jsx`                                                    | Gestion chargée à la demande, avec sa propre feuille de styles                                      |
+| `src/pages/Admin.tsx`                                                    | Gestion chargée à la demande, avec sa propre feuille de styles                                      |
 | `server/validation.ts`                                                   | Validation des demandes et prix issus du catalogue                                                  |
 | `server/index.ts`                                                        | API, stockage et service de la démo                                                                 |
 
@@ -105,19 +106,17 @@ Les tarifs des six produits Fromages/Épicerie sont **fictifs** : Comté 32 €/
 
 ## Page de commande
 
-La logique du parcours est répartie entre `src/Checkout.jsx` (orchestration), `src/components/checkout/` (facturation et interactions du formulaire) et `src/components/Receipt.jsx` (confirmation). Les formats et montants des lignes sont communs au panier et au récapitulatif dans `shared/domain/customization.ts`. L’édition des précisions passe par `changeCartComment` et les champs extensibles partagent `useAutoResizeTextarea`.
+La logique du parcours est répartie entre `src/Checkout.tsx` (orchestration), `src/components/checkout/` (facturation et interactions du formulaire) et `src/components/Receipt.tsx` (confirmation). Les formats et montants des lignes sont communs au panier et au récapitulatif dans `shared/domain/customization.ts`. L’édition des précisions passe par `changeCartComment` et les champs extensibles partagent `useAutoResizeTextarea`.
 
 « Préparer mon retrait » ferme le panier et ouvre `/commande`, accessible directement et après rechargement. Le formulaire regroupe coordonnées, créneau, carte de démonstration et facturation ; le récapitulatif se trouve à droite sur ordinateur et se déplie sur mobile. Les informations saisies restent en mémoire lors des allers-retours dans le site, sans stocker de coordonnées bancaires.
 
 Les champs de carte sont une présentation interactive : leurs valeurs restent en mémoire dans le composant et ne sont ni transmises ni persistées. Seuls la méthode `card` et le mode `simulation` sont transmis. Le serveur valide la facturation et calcule les montants ; il ignore tout numéro de carte, montant ou réduction envoyé par un client. Un champ commun accepte un code promotionnel ou un bon d’achat. Les déductions sont recalculées par le serveur ; la carte disparaît lorsque le total est nul. La confirmation, le récapitulatif téléchargeable et l’espace boutique indiquent le paiement simulé.
 
-## Migration TypeScript en cours
+## TypeScript strict
 
-Le catalogue, le métier partagé (`shared/domain/`) et le serveur (`server/`) sont
-maintenant en TypeScript strict, ainsi que le montage React, les champs de
-commande, les sélecteurs et leurs interactions. `npm run typecheck` fait partie
-de `check`. Les modules JSX restants cohabitent avec eux grâce à `allowJs` ;
-`checkJs` reste désactivé pour ces fichiers non encore migrés.
+Tout le frontend (`src/`), le métier partagé (`shared/`), le serveur (`server/`) et les scripts TypeScript sont vérifiés en mode strict. `allowJs` est désactivé : aucun module JavaScript ne contourne la vérification dans ces sources. `npm run typecheck` fait partie de `check`. Les tests et les outils d’audit Node conservent leurs extensions `.js` et `.mjs`.
+
+Les réponses publiques sensibles (catalogue, créneaux, réductions et confirmation de commande) ainsi que la liste des commandes boutique sont contrôlées à l’exécution dans `src/api/contracts.ts`. Un JSON invalide déclenche une erreur récupérable au lieu de vider le panier ou d’afficher des montants incorrects.
 
 Le serveur et les tests Node utilisent `node --import tsx` pour exécuter les
 sources TypeScript sous Node 20.19 ou supérieur. `tsx` est une dépendance runtime,
@@ -145,13 +144,13 @@ Horaires confirmés : mardi, mercredi, vendredi et samedi 9 h–13 h / 16 h–19
 
 ## Configuration et demandes
 
-| Variable       | Valeur par défaut                                                   |
-| -------------- | ------------------------------------------------------------------- |
-| `PORT`         | `5173`                                                              |
-| `HOST`         | `127.0.0.1`                                                         |
-| `DATA_DIR`     | `.data`                                                             |
+| Variable       | Valeur par défaut                                                               |
+| -------------- | ------------------------------------------------------------------------------- |
+| `PORT`         | `5173`                                                                          |
+| `HOST`         | `127.0.0.1`                                                                     |
+| `DATA_DIR`     | `.data`                                                                         |
 | `DATABASE_URL` | Connexion PostgreSQL ; absence autorisée uniquement en développement ou en test |
-| `ADMIN_TOKEN`  | Démo fichiers uniquement : `.data/admin-token`                      |
+| `ADMIN_TOKEN`  | Démo fichiers uniquement : `.data/admin-token`                                  |
 
 Ouvrir **/gestion** pour consulter et modifier les statuts des demandes. Avec PostgreSQL, un compte boutique et son second facteur sont obligatoires. Sans PostgreSQL, seule la démo locale utilise la clé privée, jamais intégrée au code client. Les demandes sont conservées dans PostgreSQL, ou dans `.data/orders/` en mode fichiers de démo. `npm run orders` consulte le stockage configuré. Aucun e-mail ni SMS automatique n’est envoyé.
 
@@ -390,7 +389,6 @@ en production. Références : [Express](https://better-auth.com/docs/integration
 [récupération du mot de passe](https://better-auth.com/docs/authentication/email-password),
 [envoi Brevo](https://developers.brevo.com/reference/send-transac-email).
 
-
 ## Notifications de commande : Brevo
 
 Avec PostgreSQL, confirmation client et notification boutique sont enregistrées dans
@@ -447,7 +445,6 @@ TEST_DATABASE_URL=postgresql://localhost/fromagerie_email_browser_test npm run t
 La suite PostgreSQL simule les pannes avant/après envoi, les requêtes concurrentes,
 la déduplication, le rollback commande/file et le blocage des relances incertaines.
 La suite navigateur vérifie l’espace notifications sur Chromium et WebKit mobile.
-
 
 ## Produits manquants et choix du client
 
@@ -512,7 +509,6 @@ Tests sans paiement ni envoi externe, sur bases jetables distinctes :
 TEST_DATABASE_URL=postgresql://localhost/fromagerie_shortages_test npm run test:shortages-db
 TEST_DATABASE_URL=postgresql://localhost/fromagerie_shortages_browser_test npm run test:shortages-browser
 ```
-
 
 ## Bons d’achat et codes promo
 

@@ -30,7 +30,6 @@ import {
 } from "./contracts.ts";
 import type { OrderStore, PickupClosure } from "./contracts.ts";
 
-export { voucherCodeHash } from "../benefits/codes.ts";
 import { voucherCodeHash } from "../benefits/codes.ts";
 import { discountContext } from "../benefits/discount-context.ts";
 const statusToState = {

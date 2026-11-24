@@ -1,3 +1,4 @@
+import { pickupDays } from "../shared/domain/pickup.ts";
 import assert from "node:assert/strict";
 import { mkdir } from "node:fs/promises";
 import { devices } from "playwright";
@@ -17,7 +18,13 @@ try {
         });
         const errors = [];
         page.on("pageerror", (error) => errors.push(error.message));
-        await page.clock.install({ time: new Date("2026-11-24T16:00:00Z") });
+        const now = new Date("2026-11-24T16:00:00Z");
+        await page.clock.install({ time: now });
+        // The availability endpoint must use the same clock as the browser.
+        // Otherwise the real server date can truncate the final test week.
+        await page.route("**/api/pickup/availability", (route) =>
+          route.fulfill({ json: pickupDays(now) }),
+        );
         await page.goto(server.base + "/plateaux");
         await page.locator(".cart-button").waitFor();
         await page.evaluate(

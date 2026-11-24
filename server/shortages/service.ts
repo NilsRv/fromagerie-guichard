@@ -1,5 +1,4 @@
-import { siteOrigin } from "../config/environment.ts";
-import { privateDataSecret } from "../private-data.ts";
+import { siteOrigin, privateDataSecret } from "../config/environment.ts";
 import { createHash, createHmac, randomUUID } from "node:crypto";
 import { and, asc, eq, sql } from "drizzle-orm";
 import type { createDatabase } from "../db/client.ts";
@@ -16,7 +15,7 @@ import {
   auditLog,
 } from "../db/schema.ts";
 import { RequestError, requestId } from "../storage/contracts.ts";
-import { voucherCodeHash } from "../storage/postgres.ts";
+import { voucherCodeHash } from "../benefits/codes.ts";
 import { isRecord } from "../../shared/domain/types.ts";
 import type {
   ShortageView,

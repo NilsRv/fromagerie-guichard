@@ -3,7 +3,7 @@ import { assertDatabaseEnvironment } from "./environment.ts";
 import { randomUUID } from "node:crypto";
 import { createDatabase } from "./client.ts";
 import { vouchers, voucherEntries, promotions } from "./schema.ts";
-import { voucherCodeHash } from "../storage/postgres.ts";
+import { voucherCodeHash } from "../benefits/codes.ts";
 
 if (appEnvironment() !== "demo" && appEnvironment() !== "test")
   throw new Error(

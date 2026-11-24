@@ -4,7 +4,10 @@ import type { RequestHandler } from "express";
 import type { ApiRequest } from "./types.ts";
 import { RequestError, requestId } from "../storage/contracts.ts";
 import { isRecord, orderStatuses } from "../../shared/domain/types.ts";
-import type { OrderStatus } from "../../shared/domain/types.ts";
+import type {
+  OrderConfirmation,
+  OrderStatus,
+} from "../../shared/domain/types.ts";
 export function registerOrdersRoutes(
   app: Express,
   services: Services,
@@ -47,9 +50,12 @@ export function registerOrdersRoutes(
       const { reference, status, payment } = result.order;
       if (result.created)
         console.log(`Nouvelle demande ${reference} — consulter /gestion`);
-      res
-        .status(result.created ? 201 : 200)
-        .json({ reference, status, payment, items: result.order.items });
+      res.status(result.created ? 201 : 200).json({
+        reference,
+        status,
+        payment,
+        items: result.order.items,
+      } satisfies OrderConfirmation);
     } catch (error) {
       next(error);
     }

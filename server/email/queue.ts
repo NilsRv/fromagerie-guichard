@@ -3,9 +3,8 @@ import { and, asc, desc, eq, lte, or, sql } from "drizzle-orm";
 import type { createDatabase } from "../db/client.ts";
 import { emailDeliveries, orders } from "../db/schema.ts";
 import { SendError, sendBrevo } from "./brevo.ts";
-import type { DeliveryConfig } from "./config.ts";
 import { openEmail, sealEmail } from "./private-content.ts";
-import type { EmailContent, BrevoMessage } from "./types.ts";
+import type { DeliveryConfig, EmailContent, BrevoMessage } from "./types.ts";
 
 type Database = ReturnType<typeof createDatabase>["db"];
 // Conservative boundary below both historical 15-minute and current 30-minute Brevo TTLs.

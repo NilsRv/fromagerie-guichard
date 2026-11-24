@@ -1,10 +1,10 @@
-import { emailConfig } from "../email/config.ts";
+import { emailSettings } from "../config/environment.ts";
 export type ResetMessage = {
   user: { email: string; name: string };
   url: string;
 };
 export function resetPasswordSender(
-  config = emailConfig(),
+  config = emailSettings(),
   send: typeof fetch = fetch,
 ) {
   if (!config) return undefined;
