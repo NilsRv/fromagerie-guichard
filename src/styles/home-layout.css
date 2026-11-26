@@ -218,14 +218,11 @@
     font-size: 44px;
   }
 }
+/* On phones, give the photo and copy their own row rather than narrow columns. */
 @media (max-width: 600px) {
   .selection-intro h2 {
     font-size: 40px;
   }
-}
-
-/* On phones, give the photo and copy their own row rather than narrow columns. */
-@media (max-width: 600px) {
   .selection-panel {
     grid-template-columns: minmax(0, 1fr);
     row-gap: 24px;
@@ -261,5 +258,24 @@
     max-width: none;
     min-height: 52px;
     font-size: 20px;
+  }
+}
+
+/* Keep the desktop stack on tall phones without cutting off actions on short screens. */
+@media (max-width: 750px) and (min-height: 720px) and (prefers-reduced-motion: no-preference),
+  (max-width: 480px) and (min-height: 640px) and (prefers-reduced-motion: no-preference) {
+  .selection-panel {
+    position: sticky;
+    top: calc(var(--nav-top) + var(--nav-height) - 1px);
+    min-height: calc(100svh - var(--nav-top) - var(--nav-height));
+    align-content: center;
+    padding-block: 20px;
+    overflow: hidden;
+  }
+}
+
+@media (max-width: 480px) and (min-height: 640px) and (prefers-reduced-motion: no-preference) {
+  .selection-photo {
+    aspect-ratio: 3 / 2;
   }
 }

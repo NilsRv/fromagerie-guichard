@@ -12,7 +12,7 @@
   --chip-font-size: 17px;
   --serif: "Sorts Mill Goudy", Georgia, serif;
   --yellow: #edc557;
-  --nav-top: 0px;
+  --nav-top: env(safe-area-inset-top, 0px);
   --nav-height: 80px;
   --frame-inset: 0px;
   --site-gutter: 52px;

@@ -1,5 +1,6 @@
+import { usePageScrollLock } from "../hooks/usePageScrollLock";
 import type { MouseEvent, ReactNode } from "react";
-import { useEffect, useId, useRef, useState } from "react";
+import { useId, useRef, useState } from "react";
 import "../styles/map-apps.css";
 
 const coordinates = "48.794184,2.3365526";
@@ -17,14 +18,7 @@ export function MapLink({ children }: { children: ReactNode }) {
   const [open, setOpen] = useState(false);
   const [apple, setApple] = useState(false);
 
-  useEffect(() => {
-    if (!open) return;
-    const previous = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    return () => {
-      document.body.style.overflow = previous;
-    };
-  }, [open]);
+  usePageScrollLock(open);
 
   function chooseApp(event: MouseEvent<HTMLAnchorElement>) {
     if (

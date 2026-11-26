@@ -1,3 +1,4 @@
+import { usePageScrollLock } from "../hooks/usePageScrollLock";
 import type { ReactNode } from "react";
 import { useEffect, useRef } from "react";
 export function Dialog({
@@ -14,15 +15,13 @@ export function Dialog({
   className?: string;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
+  usePageScrollLock();
   useEffect(() => {
     const el = ref.current;
     const previous = document.activeElement;
-    const overflow = document.body.style.overflow;
     if (!el) return;
     el.showModal();
-    document.body.style.overflow = "hidden";
     return () => {
-      document.body.style.overflow = overflow;
       if (previous instanceof HTMLElement && previous.isConnected)
         previous.focus({ preventScroll: true });
     };

@@ -168,7 +168,7 @@ export function Cart({
                 <Photo
                   name={x.product?.image ?? ""}
                   alt={selectionName(x)}
-                  sizes="(max-width: 750px) 64px, 88px"
+                  sizes="(max-width: 600px) 80px, 88px"
                   loading="eager"
                 />
                 <div className="cart-line-content">

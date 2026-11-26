@@ -1,3 +1,4 @@
+import { usePageScrollLock } from "../hooks/usePageScrollLock";
 import type { FormEvent } from "react";
 import type { PurchaseProps } from "../types";
 import { addCartItem } from "../../shared/domain/cart";
@@ -20,6 +21,7 @@ export function QuickShop({
   onClose: () => void;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
+  usePageScrollLock();
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const closing = useRef(false);
   const [leaving, setLeaving] = useState(false);
@@ -39,17 +41,14 @@ export function QuickShop({
   useEffect(() => {
     const element = dialog.current;
     const previous = trigger || document.activeElement;
-    const overflow = document.body.style.overflow;
     if (!element) return;
     element.showModal();
     element
       .querySelector<HTMLButtonElement>(".quick-shop-close")
       ?.focus({ preventScroll: true });
-    document.body.style.overflow = "hidden";
     return () => {
       clearTimeout(timer.current);
       element.close();
-      document.body.style.overflow = overflow;
       if (previous instanceof HTMLElement && previous.isConnected) {
         // The card action is normally hidden until hover or focus. Make it
         // focusable before restoring focus; :focus-within then keeps it visible.

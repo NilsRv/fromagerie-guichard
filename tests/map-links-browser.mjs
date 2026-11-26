@@ -59,12 +59,14 @@ try {
           assert.equal(destination, "48.794184,2.3365526");
         }
         assert.equal(
-          await page.evaluate(() => document.body.style.overflow),
+          await page.evaluate(() => document.documentElement.style.overflowY),
           "hidden",
         );
         await page.keyboard.press("Escape");
         await dialog.waitFor({ state: "hidden" });
-        await page.waitForFunction(() => document.body.style.overflow === "");
+        await page.waitForFunction(
+          () => document.documentElement.style.overflowY === "",
+        );
         assert.equal(
           await page
             .locator(".boutique-map")
@@ -74,7 +76,9 @@ try {
         await page.locator(".boutique-map").tap();
         await dialog.getByRole("button", { name: "Annuler" }).tap();
         await dialog.waitFor({ state: "hidden" });
-        await page.waitForFunction(() => document.body.style.overflow === "");
+        await page.waitForFunction(
+          () => document.documentElement.style.overflowY === "",
+        );
         await page.locator(".boutique-map").tap();
         await context.route("https://waze.com/**", (route) =>
           route.fulfill({ contentType: "text/html", body: "Waze test" }),

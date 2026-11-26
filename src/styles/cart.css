@@ -16,7 +16,11 @@
 }
 /* Cart drawer */
 .cart-dialog {
-  --cart-gutter: 32px;
+  --cart-gutter: max(
+    32px,
+    env(safe-area-inset-left),
+    env(safe-area-inset-right)
+  );
   padding-left: 2px;
   position: fixed;
   inset: 0 0 0 auto;
@@ -67,6 +71,7 @@
 }
 .cart-dialog .dialog-inner {
   padding: 18px var(--cart-gutter) 20px;
+  padding-top: max(18px, env(safe-area-inset-top));
   padding-bottom: max(20px, env(safe-area-inset-bottom));
   min-height: 100%;
   display: flex;
@@ -211,12 +216,13 @@
 }
 .cart-line > img {
   width: 88px;
-  height: 120px;
-  object-fit: cover;
+  height: auto;
+  aspect-ratio: 3 / 4;
+  object-fit: contain;
 }
 .cart-line-content {
   min-width: 0;
-  height: 120px;
+  min-height: 120px;
   display: flex;
   flex-direction: column;
 }
@@ -279,9 +285,23 @@
   height: 100%;
   transition: background 0.2s;
 }
-.quantity button:hover:not(:disabled) {
+@media (hover: hover) and (pointer: fine) {
+  .quantity button:hover:not(:disabled) {
+    background: #513a310a;
+  }
+}
+.quantity button:active:not(:disabled) {
   background: #513a310a;
 }
+.quantity button:focus:not(:focus-visible) {
+  outline: none;
+}
+@media (hover: none), (pointer: coarse) {
+  .quantity button {
+    transition: none;
+  }
+}
+
 .quantity button:disabled {
   opacity: 0.3;
   cursor: default;
@@ -403,23 +423,28 @@
     letter-spacing: 0.13em;
   }
   .cart-dialog {
-    --cart-gutter: 16px;
+    --cart-gutter: max(
+      16px,
+      env(safe-area-inset-left),
+      env(safe-area-inset-right)
+    );
   }
   .cart-dialog .dialog-inner {
-    padding: 12px var(--cart-gutter) max(16px, env(safe-area-inset-bottom));
+    padding: max(12px, env(safe-area-inset-top)) var(--cart-gutter)
+      max(16px, env(safe-area-inset-bottom));
   }
   .cart-dialog h2 {
     font-size: 30px;
     margin: 0;
   }
   .cart-line {
-    grid-template-columns: 64px minmax(0, 1fr);
+    grid-template-columns: 80px minmax(0, 1fr);
     gap: 12px;
     padding: 20px 0;
   }
   .cart-line > img {
-    width: 64px;
-    height: 144px;
+    width: 80px;
+    height: auto;
   }
   .cart-line-heading {
     gap: 8px;

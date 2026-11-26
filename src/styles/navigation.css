@@ -107,7 +107,60 @@
 }
 .header .menu-toggle {
   display: none;
+  position: relative;
+  background: transparent;
+  transition: none;
 }
+/* Touch feedback stays inside the icon, never across the navbar cell. */
+.header .menu-toggle:hover,
+.header .menu-toggle:active {
+  background: transparent;
+}
+.header .menu-toggle::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 32px;
+  height: 32px;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: rgb(81 58 49 / 6%);
+  opacity: 0;
+  transition: opacity 160ms ease;
+  pointer-events: none;
+}
+.header .menu-toggle > svg {
+  position: relative;
+  stroke-width: 1.5;
+  transition: transform 160ms ease;
+}
+.header .menu-toggle:active::before {
+  opacity: 1;
+}
+.header .menu-toggle:active > svg {
+  transform: scale(0.92);
+}
+.header .menu-toggle:focus-visible {
+  outline: none;
+}
+.header .menu-toggle:focus-visible::before {
+  opacity: 1;
+  outline: 2px dotted var(--ink);
+  outline-offset: 3px;
+}
+@media (hover: hover) and (pointer: fine) {
+  .header .menu-toggle:hover::before {
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .header .menu-toggle::before,
+  .header .menu-toggle > svg {
+    transition: none;
+  }
+}
+
 .header .nav > :is(a, button):hover,
 .header .nav > :is(a, button):focus-visible,
 .header .nav > :is(a, button):is([aria-current], [aria-pressed="true"]),
@@ -318,6 +371,12 @@
   width: auto;
   gap: 8px;
 }
+@media (max-width: 1100px), (max-width: 1400px) and (pointer: coarse) {
+  .checkout-cart .cart-word {
+    display: none;
+  }
+}
+
 @media (max-width: 600px) {
   .header.header-checkout {
     grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
@@ -347,9 +406,6 @@
   }
   .checkout-cart .cart-button {
     gap: 4px;
-  }
-  .checkout-cart .cart-button > svg {
-    display: none;
   }
 }
 
