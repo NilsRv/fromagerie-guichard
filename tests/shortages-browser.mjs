@@ -74,6 +74,9 @@ try {
     await page.goto(server.base + "/gestion");
     const order = page.locator(".admin-order").filter({ hasText: reference });
     await order
+      .getByRole("button", { name: `Consulter ${reference}`, exact: true })
+      .click();
+    await order
       .getByRole("button", { name: "Produits manquants", exact: true })
       .click();
     await order.getByRole("spinbutton").fill("1");

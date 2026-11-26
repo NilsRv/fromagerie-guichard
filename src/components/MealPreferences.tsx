@@ -5,7 +5,8 @@ import type {
 } from "../../shared/domain/types";
 import { Check } from "lucide-react";
 import { PlateauNotes } from "./PlateauNotes";
-import { accompaniments, occasions } from "../../shared/domain/customization";
+import { plateauTypes } from "../../shared/plateau";
+import { accompaniments } from "../../shared/domain/customization";
 import { formatPrice } from "../../shared/catalog";
 import { MealHelp } from "./MealHelp";
 import { FormatOption } from "./FormatOption";
@@ -13,7 +14,9 @@ import { FormatOption } from "./FormatOption";
 export function OccasionChoices({
   value,
   onChange,
+  product,
 }: {
+  product: Product;
   value: Occasion;
   onChange: (value: Occasion) => void;
 }) {
@@ -22,26 +25,31 @@ export function OccasionChoices({
       <legend className="meal-help-legend">
         votre plateau
         <MealHelp label="Comprendre les préparations du plateau">
-          {Object.entries(occasions).map(([key, item]) => (
-            <span className="occasion-help-item" key={key}>
-              <strong>{item.label.toLocaleLowerCase("fr-FR")}</strong>
-              <span>{item.preparation}</span>
-            </span>
-          ))}
+          {plateauTypes(product)
+            .filter((type) => type.visible)
+            .map((item) => (
+              <span className="occasion-help-item" key={item.id}>
+                <strong>{item.name.toLocaleLowerCase("fr-FR")}</strong>
+                <span>{item.description}</span>
+              </span>
+            ))}
         </MealHelp>
       </legend>
       <div className="meal-occasion-choices">
-        {Object.entries(occasions).map(([id, item]) => (
-          <FormatOption
-            key={id}
-            name="occasion"
-            value={id}
-            label={item.label.toLocaleLowerCase("fr-FR")}
-            checked={value === id}
-            onChange={() => onChange(id as Occasion)}
-            occasion
-          />
-        ))}
+        {plateauTypes(product)
+          .filter((type) => type.visible)
+          .map((item) => (
+            <FormatOption
+              key={item.id}
+              name="occasion"
+              value={item.id}
+              label={item.name.toLocaleLowerCase("fr-FR")}
+              disabled={!item.available}
+              checked={value === item.id}
+              onChange={() => onChange(item.id)}
+              occasion
+            />
+          ))}
       </div>
     </fieldset>
   );
@@ -56,12 +64,18 @@ export function MealPreferences({
   onChange: (value: Customization) => void;
 }) {
   const seasonal = product.id !== "plateau";
-  const extras =
-    seasonal || value.occasion === "dinatoire"
-      ? accompaniments.filter((extra) =>
-          extra.compatibleProducts.includes(product.id),
-        )
-      : [];
+  const type = plateauTypes(
+    product,
+    accompaniments
+      .filter((extra) => extra.compatibleProducts.includes(product.id))
+      .map((extra) => extra.id),
+  ).find((type) => type.id === value.occasion);
+  const extras = accompaniments.filter(
+    (extra) =>
+      extra.compatibleProducts.includes(product.id) &&
+      (seasonal ||
+        Boolean(type?.accompaniments && type.extraIds.includes(extra.id))),
+  );
   return (
     <div className="meal-preferences">
       {extras.length > 0 && (

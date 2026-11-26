@@ -1,7 +1,16 @@
-import type { CSSProperties } from "react";
 import { memo, useEffect, useRef, useState } from "react";
-import { Link, Photo, DottedLink } from "../components/ui";
-import { googleReviews } from "../reviews";
+import { Link, Photo } from "../components/ui";
+import { TrustindexReviews } from "../components/TrustindexReviews";
+import { Boutique } from "../components/Boutique";
+import { usePhotoParallax } from "../hooks/usePhotoParallax";
+import heroMobile from "../../assets/hero-table-mobile-v1.webp";
+import heroMobileSmall from "../../assets/hero-table-mobile-v1-480.webp";
+import plateauxSmall from "../../assets/landing-plateaux-v1-480.webp";
+import plateauxLarge from "../../assets/landing-plateaux-v1.webp";
+import raclettesSmall from "../../assets/landing-raclettes-v1-480.webp";
+import raclettesLarge from "../../assets/landing-raclettes-v1.webp";
+import fonduesSmall from "../../assets/landing-fondues-v1-480.webp";
+import fonduesLarge from "../../assets/landing-fondues-v1.webp";
 const heroOccasions = [
   "une raclette",
   "un repas",
@@ -74,12 +83,23 @@ function Hero() {
   return (
     <div className="hero-stage">
       <section className="hero-scene" ref={scene}>
-        <Photo
-          name="hero-fromages-v3.webp"
-          alt=""
-          className="hero-backdrop"
-          priority
-        />
+        <picture>
+          <source
+            media="(max-width: 750px)"
+            srcSet={`${heroMobileSmall} 480w, ${heroMobile} 1024w`}
+            sizes="114vw"
+            width={1024}
+            height={1536}
+          />
+          <Photo
+            name="hero-table-v1.webp"
+            alt=""
+            className="hero-backdrop"
+            width={1536}
+            height={1024}
+            priority
+          />
+        </picture>
         <div className="hero-scene-content">
           <h1 aria-label="Du fromage pour une raclette, un repas, une fondue, se retrouver">
             <span aria-hidden="true">du fromage pour</span>
@@ -94,7 +114,7 @@ function Hero() {
           </h1>
           <div className="hero-scene-links">
             <HeroLink to="/plateaux">Choisir mon plateau</HeroLink>
-            <HeroLink to="/contact">Trouver la fromagerie</HeroLink>
+            <HeroLink to="/la-maison">Trouver la fromagerie</HeroLink>
           </div>
         </div>
       </section>
@@ -103,13 +123,15 @@ function Hero() {
 }
 
 function Home() {
+  const selection = usePhotoParallax();
   return (
-    <>
+    <div className="home-page">
       <Hero />
       <section
+        ref={selection}
         className="selection"
         id="selection"
-        aria-label="Plateaux, raclettes, fondues et épicerie"
+        aria-label="Plateaux, raclettes et fondues"
       >
         <div className="selection-intro">
           <h2>
@@ -120,65 +142,48 @@ function Home() {
           {[
             {
               to: "/plateaux",
-              imageAlt: "Un plateau de fromages préparé à la boutique",
-              image: "fromages1.webp",
-              secondaryImage: "plateau2.webp",
-              secondaryAlt: "Un second plateau de la fromagerie",
+              imageAlt:
+                "Un plateau à partager, composé de fromages affinés, de chèvre et de rosettes",
+              image: "landing-plateaux-v1.webp",
+              imageSrcSet: `${plateauxSmall} 480w, ${plateauxLarge} 1086w`,
               title: "les plateaux",
               text: "Pour l’apéro, le dimanche en famille ou les grandes tablées. Un plateau composé selon vos goûts, à poser au milieu de la table.",
-              cta: "Découvrir les plateaux",
-              num: "01",
+              cta: "Nos plateaux",
             },
             {
               to: "/raclettes",
-              imageAlt: "La sélection de fromages de la boutique",
-              image: "comptoir.webp",
-              secondaryImage: "comptoir2.webp",
-              secondaryAlt: "La sélection de fromages au comptoir",
+              imageAlt:
+                "Du fromage à raclette doré coulant d’un poêlon sur une pomme de terre",
+              image: "landing-raclettes-v1.webp",
+              imageSrcSet: `${raclettesSmall} 480w, ${raclettesLarge} 1086w`,
               title: "les raclettes",
               text: "Les fromages tranchés pour votre raclette, avec de la charcuterie si vous le souhaitez.",
-              cta: "Découvrir les raclettes",
-              num: "02",
+              cta: "Nos raclettes",
             },
             {
               to: "/fondues",
-              imageAlt: "Les fromages du comptoir",
-              image: "fromage-enavant.webp",
-              secondaryImage: "comptoir7.webp",
-              secondaryAlt: "Les fromages de la boutique",
+              imageAlt:
+                "Un morceau de pain enrobé de fromage fondu au-dessus d’un caquelon",
+              image: "landing-fondues-v1.webp",
+              imageSrcSet: `${fonduesSmall} 480w, ${fonduesLarge} 1086w`,
               title: "les fondues",
               text: "Savoyarde ou suisse, un mélange de fromages préparé pour votre tablée.",
-              cta: "Découvrir les fondues",
-              num: "03",
+              cta: "Nos fondues",
             },
-            {
-              to: "/autres-produits",
-              imageAlt: "Les pâtes de coing de la fromagerie",
-              image: "pate-de-coing.webp",
-              secondaryImage: "pates-de-fruits.webp",
-              secondaryAlt: "Les pâtes de fruits de la boutique",
-              title: "l'épicerie",
-              text: "Pâte de coing, pâtes de fruits, crèmerie. De quoi accompagner votre sélection ou terminer sur une note sucrée.",
-              cta: "Découvrir l’épicerie",
-              num: "04",
-            },
-          ].map((item, i) => (
-            <article
-              key={item.to}
-              className={`selection-panel selection-panel--${item.num} ${i === 1 ? "reverse" : ""}`}
-              style={{ "--panel-index": i } as CSSProperties}
-            >
+          ].map((item) => (
+            <article key={item.to} className="selection-panel">
               <div className="selection-photo">
-                <Photo
-                  name={item.image}
-                  className="selection-photo-main"
-                  alt={item.imageAlt}
-                />
-                <Photo
-                  name={item.secondaryImage}
-                  alt={item.secondaryAlt}
-                  className="selection-photo-secondary"
-                />
+                <div className="selection-photo-viewport">
+                  <Photo
+                    name={item.image}
+                    srcSet={item.imageSrcSet}
+                    sizes="(max-width: 750px) 48vw, 50vw"
+                    width={1086}
+                    height={1448}
+                    className="selection-photo-main"
+                    alt={item.imageAlt}
+                  />
+                </div>
               </div>
               <div className="selection-copy">
                 <h3>{item.title}</h3>
@@ -189,152 +194,9 @@ function Home() {
           ))}
         </div>
       </section>
-      <section className="home-collect" aria-labelledby="collect-title">
-        <h2 id="collect-title">
-          Choisissez ici et <em>retrouvez-nous en boutique</em>
-        </h2>
-        <ol className="collect-steps">
-          <li>
-            <span className="collect-number" aria-hidden="true">
-              01
-            </span>
-            <h3>Faites votre sélection</h3>
-            <p>
-              Un plateau, vos fromages préférés, quelques douceurs : ajoutez vos
-              envies au panier.
-            </p>
-          </li>
-          <li>
-            <span className="collect-number" aria-hidden="true">
-              02
-            </span>
-            <h3>Demandez votre retrait</h3>
-            <p>
-              Prévoyez une demi-journée complète de préparation. La boutique
-              vous contacte pour confirmer les produits, le prix et l’horaire.
-            </p>
-          </li>
-          <li>
-            <span className="collect-number" aria-hidden="true">
-              03
-            </span>
-            <h3>Passez nous voir</h3>
-            <p>
-              Récupérez votre sélection au 18 rue Guichard, à Cachan. Vous
-              réglez sur place, tout simplement.
-            </p>
-          </li>
-        </ol>
-        <a className="dotted-cta" href="#selection">
-          <span className="hero-link-label">Faire ma sélection</span>
-        </a>
-      </section>
-      <section className="home-house page-pad">
-        <Photo
-          name="employe.webp"
-          alt="Votre fromager au comptoir de la boutique"
-        />
-        <div>
-          <h2>
-            Le fromage,
-            <br />
-            ça se <em>raconte</em>
-          </h2>
-          <p>
-            Un goût, une texture, une envie pour ce soir. Au comptoir, on prend
-            le temps de vous conseiller.
-          </p>
-          <DottedLink to="/a-propos">Rencontrer la maison</DottedLink>
-        </div>
-      </section>
-      <section className="cheese-pause" aria-label="Les fromages en images">
-        <Photo
-          name="fromages4.webp"
-          alt="Tommettes corses à la coupe dans la vitrine"
-          className="cheese-pause-photo"
-        />
-        <Photo
-          name="fromages2.webp"
-          alt="Un plateau généreux de fromages découpés et de bleu, garni de romarin"
-          className="cheese-pause-photo"
-        />
-        <Photo
-          name="comptoir7.webp"
-          alt="Fromages de chèvre frais et affinés au comptoir"
-          className="cheese-pause-photo"
-        />
-      </section>
-      <Reviews />
-    </>
-  );
-}
-function Reviews() {
-  const review = googleReviews.featured;
-  return (
-    <section
-      className="google-reviews section page-pad"
-      aria-labelledby="reviews-title"
-    >
-      <div className="google-reviews-heading">
-        <h2 id="reviews-title">
-          Vous en parlez
-          <br />
-          <em>mieux que nous</em>
-        </h2>
-      </div>
-      <div className="google-reviews-layout">
-        <div className="google-score">
-          <div className="google-score-number">
-            {googleReviews.rating}
-            <span>/ 5</span>
-          </div>
-          <span className="review-stars" aria-hidden="true">
-            ★★★★★
-          </span>
-          <p>{googleReviews.count} avis sur Google</p>
-          <a
-            className="dotted-cta"
-            href={googleReviews.url}
-            target="_blank"
-            rel="noreferrer"
-          >
-            <span className="hero-link-label">Lire tous les avis</span>
-          </a>
-          <span className="review-snapshot">
-            Note relevée le 9 octobre 2026
-          </span>
-        </div>
-        <figure className="google-review-card">
-          <div className="google-review-top">
-            <span
-              className="review-stars"
-              aria-label={`${review.rating} étoiles sur 5`}
-            >
-              ★★★★★
-            </span>
-            <span>Google</span>
-          </div>
-          <blockquote>« {review.excerpt} »</blockquote>
-          <figcaption>
-            <span className="review-avatar" aria-hidden="true">
-              S
-            </span>
-            <div>
-              <strong>{review.author}</strong>
-              <span>{review.visit} · Extrait d’un avis Google</span>
-            </div>
-            <a
-              href={googleReviews.url}
-              target="_blank"
-              rel="noreferrer"
-              aria-label="Consulter les avis sur Google"
-            >
-              Voir sur Google
-            </a>
-          </figcaption>
-        </figure>
-      </div>
-    </section>
+      <Boutique wideMap compactContacts />
+      <TrustindexReviews />
+    </div>
   );
 }
 

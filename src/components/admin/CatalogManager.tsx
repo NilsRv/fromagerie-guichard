@@ -1,9 +1,25 @@
+import { Toast } from "../Toast";
+import { productPhotos } from "../../../shared/plateau";
+import "../../styles/admin-catalog.css";
 import { useEffect, useRef, useState } from "react";
+import { Search, Plus } from "lucide-react";
+import { Dialog } from "../Dialog";
+import { Photo } from "../ui";
+import { isCatalogSnapshot, responseMessage } from "../../api/contracts";
 import { installCatalog, type Accompaniment } from "../../../shared/catalog.ts";
 import type { Product } from "../../../shared/domain/types.ts";
 import { CatalogProductFields } from "./catalog/ProductFields.tsx";
 import { CatalogExtraFields } from "./catalog/ExtraFields.tsx";
-import { slug, priceKey, moneyInput, type Report } from "./catalog/model.ts";
+import {
+  slug,
+  priceKey,
+  moneyInput,
+  catalogGroups,
+  productGroup,
+  productStatus,
+  type CatalogGroup,
+  type Report,
+} from "./catalog/model.ts";
 export function CatalogManager({
   onSessionExpired,
   onEditingChange,
@@ -12,6 +28,9 @@ export function CatalogManager({
   onEditingChange?: (editing: boolean) => void;
 }) {
   const [report, setReport] = useState<Report | null>(null);
+  const [group, setGroup] = useState<CatalogGroup>("plateau");
+  const [search, setSearch] = useState("");
+  const [leave, setLeave] = useState<(() => void) | null>(null);
   const [kind, setKind] = useState<"products" | "extras">("products");
   const [draft, setDraft] = useState<Product | null>(null);
   const [extra, setExtra] = useState<Accompaniment | null>(null);
@@ -26,7 +45,7 @@ export function CatalogManager({
   const [creating, setCreating] = useState(false);
   const [uncertain, setUncertain] = useState(false);
   const [stale, setStale] = useState(false);
-  const [notice, setNotice] = useState("");
+  const [notice, setNotice] = useState<number | null>(null);
   const [error, setError] = useState("");
   const active = useRef(false);
   const pending = useRef<{ id: string; kind: string; body: unknown } | null>(
@@ -42,18 +61,36 @@ export function CatalogManager({
       ...options,
       signal: AbortSignal.timeout(15_000),
     });
-    const result = await response.json();
+    const result: unknown = await response.json();
     if (response.status === 401 || response.status === 403) onSessionExpired();
     if (!response.ok)
       throw Object.assign(
-        new Error(result.message ?? "Le catalogue est indisponible."),
+        new Error(responseMessage(result, "Le catalogue est indisponible.")),
         { status: response.status },
       );
-    return result;
+    if (path === "/images") {
+      if (
+        !result ||
+        typeof result !== "object" ||
+        !("url" in result) ||
+        typeof result.url !== "string"
+      )
+        throw new Error("La photo n’a pas pu être vérifiée.");
+      return result;
+    }
+    if (
+      !isCatalogSnapshot(result) ||
+      !("images" in result) ||
+      !Array.isArray(result.images) ||
+      !result.images.every((image: unknown) => typeof image === "string")
+    )
+      throw new Error("Le catalogue n’a pas pu être vérifié.");
+    return result as Report;
   }
   function selectProduct(product: Product, isNew = false) {
     setCreating(isNew);
     setKind("products");
+    setGroup(productGroup(product));
     setDraft(structuredClone(product));
     setExtra(null);
     setPrices(
@@ -85,6 +122,7 @@ export function CatalogManager({
   function selectExtra(value: Accompaniment, isNew = false) {
     setCreating(isNew);
     setKind("extras");
+    setGroup("extras");
     setExtra({
       ...structuredClone(value),
       available: value.enabled ?? value.available,
@@ -114,14 +152,19 @@ export function CatalogManager({
       setStale(false);
       setUncertain(false);
       pending.current = null;
-      if (kind === "extras" && extra)
-        selectExtra(
-          result.extras.find((e) => e.id === extra.id) ?? result.extras[0],
-        );
-      else
-        selectProduct(
-          result.products.find((p) => p.id === draft?.id) ?? result.products[0],
-        );
+      const nextExtra =
+        result.extras.find((e) => e.id === extra?.id) ?? result.extras[0];
+      const nextProduct =
+        result.products.find((p) => p.id === draft?.id) ??
+        result.products.find((p) => productGroup(p) === group) ??
+        result.products.find((p) => p.id === "plateau") ??
+        result.products[0];
+      if (kind === "extras" && nextExtra) selectExtra(nextExtra);
+      else if (nextProduct) selectProduct(nextProduct);
+      else {
+        setDraft(null);
+        setExtra(null);
+      }
     } catch (e) {
       setError(e instanceof Error ? e.message : "Chargement impossible.");
     } finally {
@@ -141,12 +184,10 @@ export function CatalogManager({
   function patchProduct(change: Partial<Product>) {
     setDraft((value) => (value ? { ...value, ...change } : value));
     setDirty(true);
-    setNotice("");
   }
   function patchExtra(change: Partial<Accompaniment>) {
     setExtra((value) => (value ? { ...value, ...change } : value));
     setDirty(true);
-    setNotice("");
   }
   function newProduct() {
     selectProduct(
@@ -239,7 +280,7 @@ export function CatalogManager({
     active.current = true;
     setBusy(true);
     setError("");
-    setNotice("");
+    setNotice(null);
     try {
       const task = pending.current;
       const result = (await request(`/${task.kind}/${task.id}`, {
@@ -252,7 +293,7 @@ export function CatalogManager({
       if (task.kind === "products")
         selectProduct(result.products.find((p) => p.id === task.id)!);
       else selectExtra(result.extras.find((e) => e.id === task.id)!);
-      setNotice("Modifications enregistrées et appliquées au catalogue.");
+      setNotice(result.revision);
     } catch (e) {
       const status = e instanceof Error && "status" in e ? Number(e.status) : 0;
       if (status >= 400 && status < 500) {
@@ -322,7 +363,17 @@ export function CatalogManager({
         headers: { "Content-Type": blob.type },
         body: blob,
       });
-      patchProduct({ image: result.url });
+      if (!("url" in result) || typeof result.url !== "string")
+        throw new Error("Photo invalide.");
+      if (draft) {
+        const photos = creating && !draft.photos ? [] : productPhotos(draft);
+        if (photos.includes(result.url))
+          throw new Error("Cette photo est déjà dans la sélection.");
+        if (photos.length >= 5)
+          throw new Error("Retirez une photo avant d’en ajouter une autre.");
+        const next = [...photos, result.url];
+        patchProduct({ photos: next, image: next[0] });
+      }
     } catch (e) {
       setError(
         e instanceof Error
@@ -367,172 +418,402 @@ export function CatalogManager({
     });
     setPeopleText("");
   }
-  return (
-    <section className="admin-catalog" aria-busy={busy}>
-      <div className="admin-pickup-heading">
-        <div>
-          <h2>votre catalogue</h2>
-          <p>
-            Les prix et disponibilités enregistrés s’appliquent aux nouvelles
-            commandes.
-          </p>
-        </div>
-        <button
-          type="button"
-          className="text-link"
-          disabled={busy || uncertain}
-          onClick={() => void load()}
-        >
-          Actualiser le catalogue
-        </button>
-      </div>
-      {report && (
-        <>
-          <div className="admin-catalog-tabs">
-            <button
-              type="button"
-              aria-pressed={kind === "products"}
-              disabled={busy || editing}
-              onClick={() => selectProduct(report.products[0])}
-            >
-              Produits
-            </button>
-            <button
-              type="button"
-              aria-pressed={kind === "extras"}
-              disabled={busy || editing}
-              onClick={() => selectExtra(report.extras[0])}
-            >
-              Accompagnements
-            </button>
-            <button
-              className="text-link"
-              type="button"
-              disabled={busy || editing}
-              onClick={kind === "products" ? newProduct : newExtra}
-            >
-              {kind === "products"
-                ? "Ajouter un produit"
-                : "Ajouter un accompagnement"}
-            </button>
-          </div>
-          <div className="admin-catalog-layout">
-            <nav
-              className="admin-catalog-list"
-              aria-label="Articles du catalogue"
-            >
-              {kind === "products"
-                ? report.products.map((p) => (
-                    <button
-                      type="button"
-                      key={p.id}
-                      disabled={busy || editing}
-                      aria-pressed={p.id === draft?.id}
-                      onClick={() => selectProduct(p)}
-                    >
-                      <span>{p.name}</span>
-                      <small>
-                        {p.active === false
-                          ? "Masqué"
-                          : p.available === false
-                            ? "En rupture"
-                            : "Disponible"}
-                      </small>
-                    </button>
-                  ))
-                : report.extras.map((value) => (
-                    <button
-                      type="button"
-                      key={value.id}
-                      disabled={busy || editing}
-                      aria-pressed={value.id === extra?.id}
-                      onClick={() => selectExtra(value)}
-                    >
-                      <span>{value.label}</span>
-                      <small>
-                        {value.available ? "Disponible" : "Indisponible"}
-                      </small>
-                    </button>
-                  ))}
-            </nav>
-            <form
-              className="admin-catalog-editor"
-              onSubmit={(event) => {
-                event.preventDefault();
-                void save();
-              }}
-            >
-              <fieldset disabled={disabled}>
-                {draft && (
-                  <CatalogProductFields
-                    draft={draft}
-                    exists={exists}
-                    formId={formId}
-                    report={report}
-                    patchProduct={patchProduct}
-                    portion={portion}
-                    setPortion={setPortion}
-                    perKg={perKg}
-                    setPerKg={setPerKg}
-                    prices={prices}
-                    setPrices={setPrices}
-                    setDirty={setDirty}
-                    optionText={optionText}
-                    setOptionText={setOptionText}
-                    peopleText={peopleText}
-                    setPeopleText={setPeopleText}
-                    addOption={addOption}
-                    addPeople={addPeople}
-                    upload={upload}
-                  />
-                )}
-                {extra && (
-                  <CatalogExtraFields
-                    extra={extra}
-                    exists={exists}
-                    formId={formId}
-                    report={report}
-                    patchExtra={patchExtra}
-                    extraPrice={extraPrice}
-                    setExtraPrice={setExtraPrice}
-                    setDirty={setDirty}
-                  />
-                )}
-              </fieldset>
-              <div className="admin-catalog-actions">
-                <button
-                  className="button"
-                  type="submit"
-                  disabled={busy || stale || (!dirty && !uncertain)}
-                >
-                  {busy
-                    ? "Enregistrement…"
-                    : uncertain
-                      ? "Vérifier l’enregistrement"
-                      : "Enregistrer les modifications"}
-                </button>
-                {dirty && !uncertain && (
-                  <button
-                    type="button"
-                    className="text-link"
-                    disabled={busy}
-                    onClick={() => void load(true)}
-                  >
-                    {stale
-                      ? "Actualiser et abandonner les modifications"
-                      : "Annuler les modifications"}
-                  </button>
-                )}
-              </div>
-            </form>
-          </div>
-        </>
-      )}
-      {notice && <p role="status">{notice}</p>}
+  function navigateEditor(action: () => void) {
+    if (busy || uncertain) return;
+    if (dirty) setLeave(() => action);
+    else action();
+  }
+  function chooseGroup(next: CatalogGroup) {
+    setSearch("");
+    if (!report) return;
+    if (next === "extras") {
+      const item = report.extras[0];
+      if (item) selectExtra(item);
+      else {
+        setKind("extras");
+        setGroup(next);
+        setDraft(null);
+        setExtra(null);
+      }
+    } else {
+      const item = report.products.find(
+        (product) => productGroup(product) === next,
+      );
+      if (item) selectProduct(item);
+      else {
+        setKind("products");
+        setGroup(next);
+        setDraft(null);
+        setExtra(null);
+      }
+    }
+  }
+  const matches = (name: string) => slug(name).includes(slug(search));
+  const singlePage = ["plateau", "raclette", "fondue"].includes(group);
+  const groupProducts =
+    report?.products.filter((product) => productGroup(product) === group) ?? [];
+  const shownProducts = groupProducts.filter((product) =>
+    matches(product.name),
+  );
+  const shownExtras =
+    report?.extras.filter((item) => matches(item.label)) ?? [];
+  const title =
+    catalogGroups.find((item) => item.id === group)?.label ?? "Catalogue";
+  useEffect(() => {
+    if (!editing) return;
+    const warn = (event: BeforeUnloadEvent) => {
+      event.preventDefault();
+      event.returnValue = "";
+    };
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [editing]);
+  const feedback = (
+    <div className="catalog-feedback" aria-live="polite">
       {error && (
         <p className="form-error" role="alert">
           {error}
         </p>
+      )}
+    </div>
+  );
+  return (
+    <section className="admin-catalog catalog-workspace" aria-busy={busy}>
+      {notice !== null && (
+        <Toast
+          key={notice}
+          label="Catalogue"
+          title="Modifications enregistrées"
+          onDismiss={() => setNotice(null)}
+        />
+      )}
+      {(!report || (!draft && !extra)) && feedback}
+      {!report && !busy && error && (
+        <button className="button" type="button" onClick={() => void load()}>
+          Réessayer
+        </button>
+      )}
+      {!report && busy && (
+        <p role="status" className="catalog-loading">
+          Chargement du catalogue…
+        </p>
+      )}
+      {report && (
+        <>
+          <nav className="admin-catalog-tabs" aria-label="Rayons du catalogue">
+            {catalogGroups
+              .filter(
+                (item) =>
+                  item.id !== "other" ||
+                  report.products.some(
+                    (product) => productGroup(product) === "other",
+                  ),
+              )
+              .map((item) => {
+                const count =
+                  item.id === "extras"
+                    ? report.extras.length
+                    : report.products.filter(
+                        (product) => productGroup(product) === item.id,
+                      ).length;
+                return (
+                  <button
+                    type="button"
+                    key={item.id}
+                    aria-pressed={group === item.id}
+                    disabled={busy || uncertain}
+                    onClick={() => {
+                      if (group !== item.id)
+                        navigateEditor(() => chooseGroup(item.id));
+                    }}
+                  >
+                    {item.label.toLocaleLowerCase("fr-FR")}
+                    {!["plateau", "raclette", "fondue"].includes(item.id) && (
+                      <span>{count}</span>
+                    )}
+                  </button>
+                );
+              })}
+          </nav>
+          <div
+            className={`admin-catalog-layout${singlePage ? " catalog-layout-single" : ""}`}
+          >
+            {!singlePage && (
+              <aside className="catalog-sidebar">
+                <div className="catalog-list-heading">
+                  <h2>{title.toLocaleLowerCase("fr-FR")}</h2>
+                  {["epicerie", "extras"].includes(group) && (
+                    <button
+                      type="button"
+                      className="catalog-create"
+                      aria-label={
+                        group === "extras"
+                          ? "Ajouter un accompagnement"
+                          : "Ajouter un produit"
+                      }
+                      disabled={busy || uncertain}
+                      onClick={() =>
+                        navigateEditor(
+                          group === "extras" ? newExtra : newProduct,
+                        )
+                      }
+                    >
+                      <Plus size={17} aria-hidden="true" />
+                      Ajouter
+                    </button>
+                  )}
+                </div>
+                {(groupProducts.length > 1 || group === "extras") && (
+                  <div className="catalog-search">
+                    <Search size={16} aria-hidden="true" />
+                    <input
+                      type="search"
+                      aria-label="Rechercher dans le rayon"
+                      placeholder="Rechercher"
+                      value={search}
+                      onChange={(event) => setSearch(event.target.value)}
+                    />
+                  </div>
+                )}
+                {group === "other" && (
+                  <p className="admin-catalog-help">
+                    Ces fiches restent accessibles par leur lien, mais ne
+                    figurent dans aucun rayon du menu client.
+                  </p>
+                )}
+                <nav
+                  className="admin-catalog-list"
+                  aria-label="Articles du catalogue"
+                >
+                  {group === "extras"
+                    ? shownExtras.map((value) => (
+                        <button
+                          type="button"
+                          key={value.id}
+                          disabled={busy || uncertain}
+                          aria-pressed={value.id === extra?.id && !creating}
+                          onClick={() => {
+                            if (creating || value.id !== extra?.id)
+                              navigateEditor(() => selectExtra(value));
+                          }}
+                        >
+                          <span className="catalog-list-copy">
+                            <span>{value.label}</span>
+                            <small>
+                              {value.available ? "Disponible" : "Indisponible"}
+                            </small>
+                          </span>
+                        </button>
+                      ))
+                    : shownProducts.map((product) => (
+                        <button
+                          type="button"
+                          key={product.id}
+                          disabled={busy || uncertain}
+                          aria-pressed={product.id === draft?.id && !creating}
+                          onClick={() => {
+                            if (creating || product.id !== draft?.id)
+                              navigateEditor(() => selectProduct(product));
+                          }}
+                        >
+                          <Photo name={product.image} alt="" />
+                          <span className="catalog-list-copy">
+                            <span>{product.name}</span>
+                            <small data-status={productStatus(product)}>
+                              {productStatus(product)}
+                            </small>
+                          </span>
+                        </button>
+                      ))}
+                  {!(group === "extras" ? shownExtras : shownProducts)
+                    .length && (
+                    <p className="catalog-list-empty">
+                      {search
+                        ? "Aucun résultat."
+                        : "Aucun article dans ce rayon."}
+                    </p>
+                  )}
+                </nav>
+              </aside>
+            )}
+            {draft || extra ? (
+              <form
+                className="admin-catalog-editor"
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  void save();
+                }}
+              >
+                <header className="catalog-editor-heading">
+                  <div>
+                    {creating && (
+                      <span className="catalog-editor-location">Création</span>
+                    )}
+                    <h3>
+                      {draft
+                        ? creating
+                          ? "nouveau produit"
+                          : ["plateau", "raclette", "fondue"].includes(draft.id)
+                            ? title.toLocaleLowerCase("fr-FR")
+                            : draft.name
+                        : creating
+                          ? "nouvel accompagnement"
+                          : extra?.label}
+                    </h3>
+                  </div>
+                  <div className="admin-catalog-actions">
+                    <div>
+                      <button
+                        className="button"
+                        type="submit"
+                        disabled={busy || stale || (!dirty && !uncertain)}
+                        aria-label={
+                          busy
+                            ? "Enregistrement…"
+                            : uncertain
+                              ? "Vérifier l’enregistrement"
+                              : "Enregistrer les modifications"
+                        }
+                      >
+                        <span className="catalog-action-full">
+                          {busy
+                            ? "Enregistrement…"
+                            : uncertain
+                              ? "Vérifier l’enregistrement"
+                              : "Enregistrer les modifications"}
+                        </span>
+                        <span
+                          className="catalog-action-compact"
+                          aria-hidden="true"
+                        >
+                          {busy
+                            ? "enregistrement…"
+                            : uncertain
+                              ? "vérifier"
+                              : "enregistrer"}
+                        </span>
+                      </button>
+                      {dirty && !uncertain && (
+                        <button
+                          type="button"
+                          className="text-link"
+                          disabled={busy}
+                          onClick={() => void load(true)}
+                          aria-label={
+                            stale
+                              ? "Actualiser et abandonner les modifications"
+                              : "Annuler les modifications"
+                          }
+                        >
+                          <span className="catalog-action-full">
+                            {stale
+                              ? "Actualiser et abandonner les modifications"
+                              : "Annuler les modifications"}
+                          </span>
+                          <span
+                            className="catalog-action-compact"
+                            aria-hidden="true"
+                          >
+                            {stale ? "actualiser" : "annuler"}
+                          </span>
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                </header>
+                <div className="catalog-save-state">
+                  {!error &&
+                    (uncertain
+                      ? "Enregistrement à vérifier"
+                      : stale
+                        ? "Une version plus récente existe"
+                        : null)}
+                  {feedback}
+                </div>
+                <fieldset disabled={disabled}>
+                  {draft && (
+                    <CatalogProductFields
+                      key={creating ? "new-product" : draft.id}
+                      draft={draft}
+                      exists={exists}
+                      formId={formId}
+                      report={report}
+                      patchProduct={patchProduct}
+                      portion={portion}
+                      setPortion={setPortion}
+                      perKg={perKg}
+                      setPerKg={setPerKg}
+                      prices={prices}
+                      setPrices={setPrices}
+                      setDirty={setDirty}
+                      optionText={optionText}
+                      setOptionText={setOptionText}
+                      peopleText={peopleText}
+                      setPeopleText={setPeopleText}
+                      addOption={addOption}
+                      addPeople={addPeople}
+                      upload={upload}
+                    />
+                  )}
+                  {extra && (
+                    <CatalogExtraFields
+                      extra={extra}
+                      exists={exists}
+                      formId={formId}
+                      report={report}
+                      patchExtra={patchExtra}
+                      extraPrice={extraPrice}
+                      setExtraPrice={setExtraPrice}
+                      setDirty={setDirty}
+                    />
+                  )}
+                </fieldset>
+              </form>
+            ) : (
+              <div className="catalog-editor-empty">
+                <h3>Votre rayon est prêt</h3>
+                <p>
+                  Ajoutez votre premier{" "}
+                  {group === "extras" ? "accompagnement" : "produit"}.
+                </p>
+              </div>
+            )}
+          </div>
+        </>
+      )}
+      {leave && (
+        <Dialog
+          label="Modifications non enregistrées"
+          onClose={() => setLeave(null)}
+          className="catalog-discard-dialog"
+        >
+          <h2>Garder vos modifications ?</h2>
+          <p>
+            Enregistrez-les avant de changer d’article, ou abandonnez ce
+            brouillon.
+          </p>
+          <div>
+            <button
+              type="button"
+              className="button"
+              onClick={() => setLeave(null)}
+            >
+              Continuer l’édition
+            </button>
+            <button
+              type="button"
+              className="text-link"
+              onClick={() => {
+                const action = leave;
+                setLeave(null);
+                setDirty(false);
+                action();
+              }}
+            >
+              Abandonner les modifications
+            </button>
+          </div>
+        </Dialog>
       )}
     </section>
   );

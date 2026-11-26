@@ -17,7 +17,7 @@ import {
   changeCartQuantity,
 } from "../../shared/domain/cart";
 import { useEffect, useId, useRef, useState } from "react";
-import { X, Plus, Minus, Pencil } from "lucide-react";
+import { X, Plus, Minus, Pencil, Trash2 } from "lucide-react";
 import { getProduct, formatPrice, lineAvailable } from "../../shared/catalog";
 import { CartNotesPopover } from "./CartNotesPopover";
 import { MealHelp } from "./MealHelp";
@@ -42,6 +42,7 @@ export function Cart({
     value: string;
   } | null>(null);
   const [closing, setClosing] = useState(false);
+  const closeButton = useRef<HTMLButtonElement>(null);
   const closeTimer = useRef<ReturnType<typeof setTimeout> | undefined>(
     undefined,
   );
@@ -90,7 +91,19 @@ export function Cart({
     editing && changeCartComment(cart, editing.index, editing.value) !== cart,
   );
   function change(i: number, d: number) {
+    const removing = d < 0 && cart[i]?.quantity === 1;
+    if (removing) setEditing(null);
     setCart((current) => changeCartQuantity(current, i, d));
+    if (removing) {
+      requestAnimationFrame(() => {
+        const remaining = list.current?.querySelectorAll<HTMLButtonElement>(
+          "[data-cart-decrease]",
+        );
+        (
+          remaining?.[Math.min(i, remaining.length - 1)] ?? closeButton.current
+        )?.focus({ preventScroll: true });
+      });
+    }
   }
   return (
     <Dialog
@@ -110,11 +123,14 @@ export function Cart({
         </h2>
 
         <button
-          className="icon-button"
+          ref={closeButton}
+          className="cart-close"
           onClick={close}
           aria-label="Fermer le panier"
         >
-          <X />
+          <span>
+            <X aria-hidden="true" />
+          </span>
         </button>
       </div>
       {!cart.length ? (
@@ -152,6 +168,7 @@ export function Cart({
                 <Photo
                   name={x.product?.image ?? ""}
                   alt={selectionName(x)}
+                  sizes="(max-width: 750px) 64px, 88px"
                   loading="eager"
                 />
                 <div className="cart-line-content">
@@ -194,21 +211,22 @@ export function Cart({
                   )}
 
                   <div className="cart-line-actions">
-                    <button
-                      className="remove-item"
-                      onClick={() =>
-                        setCart((current) => current.filter((_, n) => n !== i))
-                      }
-                      aria-label={`Retirer ${x.product?.name ?? x.id}`}
-                    >
-                      Retirer
-                    </button>
                     <div className="quantity">
                       <button
+                        type="button"
+                        data-cart-decrease
                         onClick={() => change(i, -1)}
-                        aria-label={`Réduire ${x.product?.name ?? x.id}`}
+                        aria-label={`${x.quantity === 1 ? "Retirer" : "Réduire"} ${x.product?.name ?? x.id}`}
                       >
-                        <Minus size={14} />
+                        {x.quantity === 1 ? (
+                          <Trash2
+                            size={14}
+                            strokeWidth={1.5}
+                            aria-hidden="true"
+                          />
+                        ) : (
+                          <Minus size={14} aria-hidden="true" />
+                        )}
                       </button>
                       <span>{x.quantity}</span>
                       <button
@@ -223,9 +241,6 @@ export function Cart({
                 </div>
               </div>
             ))}
-            <button className="clear-cart" onClick={() => setCart([])}>
-              Vider le panier
-            </button>
           </div>
           <div className="cart-bottom">
             <div className="cart-total">

@@ -7,3 +7,5 @@ dist/
 .data/
 .playwright/
 .DS_Store
+audit/
+docs/

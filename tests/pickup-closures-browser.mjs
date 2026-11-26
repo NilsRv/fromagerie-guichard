@@ -6,7 +6,7 @@ import { migrate } from "./helpers/database.mjs";
 import { createDatabase } from "../server/db/client.ts";
 import { startTestServer } from "./helpers/server.mjs";
 import { loginShop } from "./helpers/auth.mjs";
-import { launchBrowser } from "./helpers/browser.mjs";
+import { launchBrowser, openAdminTab } from "./helpers/browser.mjs";
 import { dateOffset, PICKUP_MAX_DAYS } from "../shared/domain/pickup.ts";
 import { demoCheckout } from "./fixtures/checkout.js";
 assert.ok(
@@ -70,10 +70,8 @@ try {
     });
     assert.equal(order.status(), 201);
     await page.goto(server.base + "/gestion");
-    await page.getByRole("button", { name: "créneaux", exact: true }).click();
-    await page
-      .getByRole("button", { name: "Actualiser les créneaux", exact: true })
-      .waitFor();
+    await openAdminTab(page, "créneaux");
+    await page.locator(".admin-pickup-period").first().waitFor();
     const root = page.locator(".admin-pickup");
     for (
       let step = 0;
@@ -89,7 +87,7 @@ try {
       .getByRole("textbox", { name: "motif interne facultatif" })
       .fill("Préparation boutique");
     await card.locator(".admin-pickup-action").click();
-    await root.getByRole("status").waitFor();
+    await page.locator(".cart-toast").getByRole("status").waitFor();
     assert.equal(await card.getAttribute("data-closed"), "true");
     const publicDays = await (
       await page.request.get(server.base + "/api/pickup/availability")
@@ -116,7 +114,7 @@ try {
       fullPage: true,
     });
     await page.reload();
-    await page.getByRole("button", { name: "créneaux", exact: true }).click();
+    await openAdminTab(page, "créneaux");
     for (
       let step = 0;
       step < 4 && !(await root.locator(`[data-date="${day.date}"]`).count());
@@ -174,9 +172,7 @@ try {
       },
     });
     assert.equal(extraOrder.status(), 201);
-    await root
-      .getByRole("button", { name: "Actualiser les créneaux", exact: true })
-      .click();
+    await root.getByRole("button", { name: "Réessayer", exact: true }).click();
     await page.waitForFunction(
       (period) =>
         !document.querySelector(

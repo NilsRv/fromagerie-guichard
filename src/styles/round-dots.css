@@ -1,0 +1,52 @@
+/* Decorative paint only: native dimensions, radii and focus targets stay intact. */
+.round-dots-painted {
+  outline-style: var(--round-self-outline) !important;
+  background-image: var(--round-self-image) !important;
+  background-origin: var(--round-self-origin) !important;
+  background-clip: var(--round-self-clip) !important;
+  background-size: var(--round-self-size) !important;
+  background-position: var(--round-self-position) !important;
+  background-repeat: var(--round-self-repeat) !important;
+  border-image: var(--round-self-border) !important;
+  text-decoration-line: var(--round-self-decoration) !important;
+}
+.round-dots-painted::before {
+  background-image: var(--round-before-image) !important;
+  background-origin: var(--round-before-origin) !important;
+  background-clip: var(--round-before-clip) !important;
+  background-size: var(--round-before-size) !important;
+  background-position: var(--round-before-position) !important;
+  background-repeat: var(--round-before-repeat) !important;
+  border-image: var(--round-before-border) !important;
+  text-decoration-line: var(--round-before-decoration) !important;
+}
+.round-dots-painted::after {
+  background-image: var(--round-after-image) !important;
+  background-origin: var(--round-after-origin) !important;
+  background-clip: var(--round-after-clip) !important;
+  background-size: var(--round-after-size) !important;
+  background-position: var(--round-after-position) !important;
+  background-repeat: var(--round-after-repeat) !important;
+  border-image: var(--round-after-border) !important;
+  text-decoration-line: var(--round-after-decoration) !important;
+}
+
+/* Compound controls paint their frame above the child button backgrounds. */
+:is(.raclette-counter, .quantity).round-dots-painted {
+  position: relative;
+  isolation: isolate;
+  background-image: var(--round-self-original-image) !important;
+}
+:is(.raclette-counter, .quantity).round-dots-painted::after {
+  content: "";
+  position: absolute;
+  inset: -2px;
+  z-index: 1;
+  pointer-events: none;
+  background-image: var(--round-self-contour) !important;
+  background-origin: border-box !important;
+  background-clip: border-box !important;
+  background-size: 100% 100% !important;
+  background-position: 0 0 !important;
+  background-repeat: no-repeat !important;
+}

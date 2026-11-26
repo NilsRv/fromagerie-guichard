@@ -4,10 +4,11 @@ export const navigationLinks: [string, string][] = [
   ["/raclettes", "Raclettes"],
   ["/fondues", "Fondues"],
   ["/autres-produits", "Épicerie"],
-  ["/a-propos", "La maison"],
-  ["/contact", "Contact"],
+  ["/la-maison", "La maison"],
 ];
 export const routeRedirects: Record<string, string> = {
+  "/a-propos": "/la-maison",
+  "/contact": "/la-maison",
   "/fromages": "/raclettes",
   ...Object.fromEntries(plateauProductPaths.map((path) => [path, "/plateaux"])),
   "/produit/raclette": "/raclettes",

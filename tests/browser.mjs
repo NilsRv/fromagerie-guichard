@@ -291,6 +291,7 @@ try {
   await page.getByRole("button", { name: "Ouvrir les demandes" }).click();
   await page.locator(".admin-order").waitFor();
   assert.equal(await page.locator(".admin-order").count(), 1);
+  await page.locator(".admin-order-expand").click();
   assert.match(
     await page.locator(".admin-order").innerText(),
     /Allergie aux noix/,
@@ -302,7 +303,7 @@ try {
   );
   await page.locator(".admin-order select").selectOption("Confirmée");
   await page.waitForTimeout(200);
-  await page.getByRole("button", { name: "Actualiser", exact: true }).click();
+  await page.evaluate(() => window.dispatchEvent(new Event("focus")));
   assert.equal(
     await page.locator(".admin-order select").inputValue(),
     "Confirmée",

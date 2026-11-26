@@ -1,3 +1,5 @@
+import { useAdminWindowRefresh } from "./AdminWorkspace";
+import { AdminSectionHeader, AdminNotice, AdminSearch } from "./AdminWorkspace";
 import { ChevronDown } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
@@ -97,6 +99,9 @@ export function BenefitsManager({
       setBusy(false);
     }
   }
+  useAdminWindowRefresh(() => {
+    if (!dirty && !uncertain) void load();
+  });
   useEffect(() => {
     void load();
   }, []);
@@ -233,10 +238,15 @@ export function BenefitsManager({
   );
   return (
     <section
-      className="admin-catalog admin-benefits"
+      className="admin-benefit admin-benefits"
       aria-label="Bons d’achat et promotions"
+      aria-busy={busy}
     >
-      <div className="admin-catalog-tabs">
+      <AdminSectionHeader
+        title="bons et promos"
+        help="Les bons conservent un solde réutilisable jusqu’à expiration. Les codes promo appliquent une réduction selon leurs conditions. Les codes complets des bons ne sont affichés qu’à leur création."
+      />
+      <div className="admin-benefit-tabs">
         <button
           type="button"
           aria-pressed={kind === "vouchers"}
@@ -261,25 +271,27 @@ export function BenefitsManager({
         >
           codes promo <small>{report?.promotions.length ?? 0}</small>
         </button>
-        <button
-          className="text-link"
-          type="button"
-          disabled={locked || dirty}
-          onClick={load}
-        >
-          Actualiser
-        </button>
       </div>
+      {error && (
+        <button
+          type="button"
+          className="text-link"
+          disabled={busy}
+          onClick={() => void load()}
+        >
+          Réessayer
+        </button>
+      )}
       {error && (
         <p className="admin-error" role="alert">
           {error}
         </p>
       )}
-      {notice && (
-        <p role="status" className="admin-catalog-help">
-          {notice}
-        </p>
-      )}
+      <AdminNotice
+        title={notice}
+        label="Bons et promos"
+        onDismiss={() => setNotice("")}
+      />
       {issuedCode && (
         <div className="admin-benefit-code">
           <code>{issuedCode}</code>
@@ -303,7 +315,7 @@ export function BenefitsManager({
           </p>
         </div>
       )}
-      <div className="admin-catalog-layout">
+      <div className="admin-benefit-layout">
         <aside className="admin-benefits-sidebar">
           <button
             className="button button-outline"
@@ -313,13 +325,13 @@ export function BenefitsManager({
           >
             {kind === "vouchers" ? "Créer un bon" : "Créer un code promo"}
           </button>
-          <input
-            aria-label="Rechercher un avantage"
-            placeholder="Rechercher…"
+          <AdminSearch
+            label="Rechercher un avantage"
+            placeholder="Libellé, code ou référence"
             value={query}
-            onChange={(e) => setQuery(e.target.value)}
+            onChange={setQuery}
           />
-          <div className="admin-catalog-list">
+          <div className="admin-benefit-list">
             {list.map((row) => (
               <button
                 type="button"
@@ -341,13 +353,13 @@ export function BenefitsManager({
               </button>
             ))}
             {report && !list.length && (
-              <p className="admin-catalog-help">
+              <p className="admin-benefit-help">
                 {query ? "Aucun résultat." : "Aucun avantage créé."}
               </p>
             )}
           </div>
         </aside>
-        <div className="admin-catalog-editor">
+        <div className="admin-benefit-editor">
           {creating || (selected && kind === "promotions") ? (
             <form onSubmit={submit}>
               <h3>
@@ -380,7 +392,7 @@ export function BenefitsManager({
                         edit("code", e.target.value.toUpperCase())
                       }
                     />
-                    <div className="admin-catalog-two">
+                    <div className="admin-benefit-two">
                       <div>
                         <label htmlFor="benefit-kind">réduction</label>
                         <span className="admin-benefit-select">
@@ -424,7 +436,7 @@ export function BenefitsManager({
                   value={draft.value}
                   onChange={(e) => edit("value", e.target.value)}
                 />
-                <div className="admin-catalog-two">
+                <div className="admin-benefit-two">
                   {kind === "promotions" && (
                     <div>
                       <label htmlFor="benefit-start">valable à partir du</label>
@@ -460,7 +472,7 @@ export function BenefitsManager({
                       value={draft.maxUses}
                       onChange={(e) => edit("maxUses", e.target.value)}
                     />
-                    <label className="admin-catalog-toggle">
+                    <label className="admin-benefit-toggle">
                       <input
                         type="checkbox"
                         checked={draft.enabled}
@@ -468,19 +480,19 @@ export function BenefitsManager({
                       />
                       code actif
                     </label>
-                    <p className="admin-catalog-help">
+                    <p className="admin-benefit-help">
                       Un seul code par commande. Une annulation ne rétablit pas
                       une utilisation.
                     </p>
                   </>
                 ) : (
-                  <p className="admin-catalog-help">
+                  <p className="admin-benefit-help">
                     Le solde restant est réutilisable jusqu’à expiration. Aucun
                     e-mail n’est envoyé à la création.
                   </p>
                 )}
               </fieldset>
-              <div className="admin-catalog-actions">
+              <div className="admin-benefit-actions">
                 <button
                   type="submit"
                   className="button button-outline"
@@ -536,7 +548,7 @@ export function BenefitsManager({
                   </div>
                 )}
               </dl>
-              <p className="admin-catalog-help">
+              <p className="admin-benefit-help">
                 {voucher.code ?? "Code remis au client lors de l’émission."}
               </p>
               <button
@@ -563,7 +575,7 @@ export function BenefitsManager({
               </button>
             </>
           ) : (
-            <p className="admin-catalog-help">
+            <p className="admin-benefit-help">
               Sélectionnez un{" "}
               {kind === "vouchers"
                 ? "bon pour consulter son solde et son historique"
@@ -594,7 +606,7 @@ export function BenefitsManager({
                   </div>
                 ))
               ) : (
-                <p className="admin-catalog-help">
+                <p className="admin-benefit-help">
                   Aucune utilisation enregistrée.
                 </p>
               )}

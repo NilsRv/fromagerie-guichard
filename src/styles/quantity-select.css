@@ -99,3 +99,8 @@
     transition: none;
   }
 }
+@media (pointer: coarse) {
+  .quantity-select-options > button {
+    min-height: 44px;
+  }
+}

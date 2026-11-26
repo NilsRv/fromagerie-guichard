@@ -31,7 +31,11 @@ try {
         const button = (name) =>
           page.getByRole("button", { name, exact: true });
         async function closeCart(clear = false) {
-          if (clear) await button("Vider le panier").click();
+          if (clear) {
+            while (await page.locator(".cart-line").count()) {
+              await page.locator("[data-cart-decrease]").first().click();
+            }
+          }
           await page.keyboard.press("Escape");
           await page.locator(".cart-dialog").waitFor({ state: "detached" });
         }
@@ -152,7 +156,7 @@ try {
         assert.equal(await button("Ajouter au panier").isDisabled(), true);
         await page.locator(".cart-button").click();
         if (width >= 751) await page.locator(".cart-line").first().hover();
-        await page.locator(".remove-item").first().click();
+        await page.locator("[data-cart-decrease]").first().click();
         await closeCart();
         assert.equal(await button("Ajouter au panier").isEnabled(), true);
         await page.evaluate(() => localStorage.removeItem("guichard-cart"));

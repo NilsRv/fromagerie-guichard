@@ -1,7 +1,7 @@
 import type { KeyboardEvent, MouseEvent } from "react";
 
 const controlSelector =
-  'input, textarea, select, button, a, label:not([for]), [role="button"]';
+  'input, textarea, select, button, a, summary, label:not([for]), [role="button"]';
 function blurField() {
   const active = document.activeElement;
   if (
@@ -36,7 +36,7 @@ function advanceField(event: KeyboardEvent<HTMLFormElement>) {
   fields[fields.indexOf(event.target) + 1]?.focus();
 }
 
-function onMouseDown(event: MouseEvent<HTMLFormElement>) {
+function onMouseDown(event: MouseEvent<HTMLElement>) {
   if (!(event.target instanceof Element)) return;
   if (event.button !== 0 || event.target.closest(controlSelector)) return;
   // Text must keep its native drag-to-select behavior. Only prevent
@@ -62,7 +62,7 @@ function onMouseDown(event: MouseEvent<HTMLFormElement>) {
   blurField();
 }
 
-function onClick(event: MouseEvent<HTMLFormElement>) {
+function onClick(event: MouseEvent<HTMLElement>) {
   if (!(event.target instanceof Element)) return;
   if (event.target.closest("label[for]")) event.preventDefault();
   // Keep native text selection, while dismissing nearby-field focus
@@ -72,8 +72,9 @@ function onClick(event: MouseEvent<HTMLFormElement>) {
   }
 }
 
+export const fieldPointerInteractions = { onMouseDown, onClick };
+
 export const checkoutFormInteractions = {
   onKeyDown: advanceField,
-  onMouseDown,
-  onClick,
+  ...fieldPointerInteractions,
 };

@@ -56,7 +56,7 @@
   gap: clamp(28px, 2vw, 32px);
   height: 100%;
 }
-.header .nav > a {
+.header .nav > :is(a, button) {
   position: relative;
   display: flex;
   align-items: center;
@@ -67,7 +67,7 @@
   white-space: nowrap;
   background: var(--cream);
 }
-.header .nav > a,
+.header .nav > :is(a, button),
 .floating-cart .cart-word,
 .floating-cart .cart-count {
   font-family: Poppins, Arial, sans-serif;
@@ -108,17 +108,25 @@
 .header .menu-toggle {
   display: none;
 }
-.header .nav > a:hover,
-.header .nav > a:focus-visible,
-.header .nav > a[aria-current],
+.header .nav > :is(a, button):hover,
+.header .nav > :is(a, button):focus-visible,
+.header .nav > :is(a, button):is([aria-current], [aria-pressed="true"]),
 .floating-cart .cart-button:hover,
 .floating-cart .cart-button:focus-visible {
   background: transparent;
 }
-.header .nav-label {
+.header .nav-label,
+.cart-word,
+.boutique-contact-label,
+.order-edit > span,
+.checkout-privacy a > span {
   position: relative;
 }
-.header .nav-label::after {
+.header .nav-label::after,
+.cart-word::after,
+.boutique-contact-label::after,
+.order-edit > span::after,
+.checkout-privacy a > span::after {
   content: "";
   position: absolute;
   left: 0;
@@ -128,9 +136,20 @@
   opacity: 0;
   transition: opacity 180ms ease;
 }
-.header .nav > a:hover .nav-label::after,
-.header .nav > a:focus-visible .nav-label::after,
-.header .nav > a[aria-current] .nav-label::after,
+.order-edit > span::after,
+.checkout-privacy a > span::after {
+  opacity: 1;
+}
+.boutique-contact:hover .boutique-contact-label::after,
+.boutique-contact:focus-visible .boutique-contact-label::after,
+.cart-button:hover .cart-word::after,
+.cart-button:focus-visible .cart-word::after,
+.header .nav > :is(a, button):hover .nav-label::after,
+.header .nav > :is(a, button):focus-visible .nav-label::after,
+.header
+  .nav
+  > :is(a, button):is([aria-current], [aria-pressed="true"])
+  .nav-label::after,
 .header .checkout-back:hover .nav-label::after,
 .header .checkout-back:focus-visible .nav-label::after {
   opacity: 1;
@@ -179,7 +198,7 @@
     right: -1px;
     height: auto;
     padding: 0;
-    max-height: calc(100dvh - 105px);
+    max-height: calc(100dvh - var(--nav-height) - var(--nav-top));
     overflow: auto;
     border: 1px solid var(--ink);
     box-shadow: 0 20px 30px #513a3112;
@@ -191,11 +210,11 @@
     flex-direction: column;
     gap: 0;
   }
-  .header .nav > a {
+  .header .nav > :is(a, button) {
     height: auto;
-    min-height: 66px;
+    min-height: 56px;
     justify-content: flex-start;
-    padding: 15px 25px;
+    padding: 15px var(--site-gutter);
     width: 100%;
     line-height: normal;
   }
@@ -330,5 +349,115 @@
   }
   .checkout-cart .cart-button > svg {
     display: none;
+  }
+}
+
+/* Boutique navigation shares the customer links' states. */
+.header-admin .nav > button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+.header-admin .nav > button:disabled .nav-label::after {
+  opacity: 0;
+}
+.admin-account-menu {
+  position: relative;
+  grid-column: 3;
+  grid-row: 1;
+  justify-self: end;
+  max-width: 100%;
+}
+.admin-user-email {
+  display: block;
+  max-width: 100%;
+  border: 0;
+  padding: 8px 0;
+  background: transparent;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font:
+    400 12px/1.5 Poppins,
+    sans-serif;
+}
+@media (max-width: 1250px) and (min-width: 1101px) and (pointer: fine) {
+  .header-admin .wordmark > span,
+  .header-admin .wordmark strong {
+    font-size: 14px;
+  }
+  .header-admin .nav {
+    gap: 18px;
+  }
+  .header-admin .nav > button {
+    font-size: 13px;
+  }
+}
+@media (max-width: 1100px), (max-width: 1400px) and (pointer: coarse) {
+  .header.header-admin {
+    grid-template-columns: 44px minmax(0, 1fr);
+  }
+  .header-admin .brand {
+    justify-self: start;
+    justify-content: start;
+    height: auto;
+    align-self: center;
+    transform: translateY(-9px);
+  }
+  .header-admin .wordmark > span,
+  .header-admin .wordmark strong {
+    font-size: 14px;
+  }
+  .admin-account-menu {
+    grid-column: 2;
+    justify-self: start;
+    align-self: center;
+    transform: translateY(14px);
+    font-size: 11px;
+  }
+  .header-admin .menu-toggle {
+    width: 44px;
+  }
+}
+
+.admin-user-email:hover,
+.admin-user-email:focus-visible,
+.admin-user-email[aria-expanded="true"] {
+  background: transparent;
+}
+.admin-user-email:hover .nav-label::after,
+.admin-user-email:focus-visible .nav-label::after,
+.admin-user-email[aria-expanded="true"] .nav-label::after {
+  opacity: 1;
+}
+.admin-account-dropdown {
+  position: absolute;
+  top: calc(100% + 10px);
+  right: 0;
+  min-width: 180px;
+  padding: 6px;
+  background: var(--cream);
+  border: var(--dot-border);
+  box-shadow: 0 12px 28px #513a3112;
+}
+.admin-account-dropdown > button {
+  width: 100%;
+  padding: 12px 16px;
+  text-align: left;
+  font:
+    400 13px/1.5 Poppins,
+    sans-serif;
+  transition: background-color 160ms ease;
+}
+.admin-account-dropdown > button:hover,
+.admin-account-dropdown > button:focus-visible {
+  background: #ede9de;
+}
+@media (max-width: 1100px), (max-width: 1400px) and (pointer: coarse) {
+  .admin-user-email {
+    font-size: 11px;
+  }
+  .admin-account-dropdown {
+    right: auto;
+    left: 0;
   }
 }

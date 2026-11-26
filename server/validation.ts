@@ -1,3 +1,4 @@
+import { plateauTypes, optionLabel } from "../shared/plateau.ts";
 import { checkoutMode } from "./config/environment.ts";
 import { quoteDiscount } from "./discounts.ts";
 import type { DiscountOffer } from "./discounts.ts";
@@ -166,13 +167,22 @@ export function validateCart(
       return fail("Un article de votre panier est invalide.");
     const customization = normalizeCustomization(
       product,
-      item.customization,
+      item.customization === undefined && product.id === "plateau"
+        ? { occasion: "fin-de-repas", extras: [], comment: "" }
+        : item.customization,
       catalog,
     );
     if (customization === null)
       return fail("Les préférences d’un article sont invalides.");
     if (
       !productAvailable(product, item.option, customization?.people) ||
+      (product.id === "plateau" &&
+        !plateauTypes(product).some(
+          (type) =>
+            type.id === (customization?.occasion ?? "fin-de-repas") &&
+            type.available &&
+            type.visible,
+        )) ||
       customization?.extras.some(
         (id) => !catalog.extras.find((extra) => extra.id === id)?.available,
       )
@@ -197,6 +207,17 @@ export function validateCart(
         ? {
             customization: {
               ...customization,
+              ...(product.id === "plateau"
+                ? {
+                    occasionLabel: plateauTypes(product).find(
+                      (type) => type.id === customization.occasion,
+                    )?.name,
+                    occasionDescription: plateauTypes(product).find(
+                      (type) => type.id === customization.occasion,
+                    )?.description,
+                    formatLabel: optionLabel(product, item.option),
+                  }
+                : {}),
               extraLabels: customization.extras.map(
                 (id) => catalog.extras.find((extra) => extra.id === id)!.label,
               ),

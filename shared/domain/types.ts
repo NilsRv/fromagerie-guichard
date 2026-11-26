@@ -10,6 +10,13 @@ export interface Product {
   name: string;
   detail: string;
   image: string;
+  photos?: string[];
+  plateauTypes?: PlateauType[];
+  optionLabels?: Record<string, string>;
+  optionDescriptions?: Record<string, string>;
+  hiddenOptions?: string[];
+  hiddenPeopleOptions?: number[];
+  noteSuggestions?: string[];
   options: string[];
   allergens: string;
   description?: string;
@@ -24,9 +31,22 @@ export interface Product {
   pricesByPeople?: Record<string, Record<number, number>>;
 }
 
-export type Occasion = "fin-de-repas" | "dinatoire";
+export interface PlateauType {
+  id: string;
+  name: string;
+  description: string;
+  accompaniments: boolean;
+  extraIds: string[];
+  available: boolean;
+  visible: boolean;
+  priceAdjustment: number;
+}
+export type Occasion = string;
 export interface Customization {
   occasion?: Occasion;
+  occasionLabel?: string;
+  occasionDescription?: string;
+  formatLabel?: string;
   portions?: number;
   people?: number;
   extraLabels?: string[];

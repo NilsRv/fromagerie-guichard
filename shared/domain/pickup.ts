@@ -11,8 +11,11 @@ const week = [
   [morning, afternoon],
   [morning, afternoon],
 ];
+export function weekdayPeriods(day: number) {
+  return week[day] || [];
+}
 export function workPeriods(date: string) {
-  return week[new Date(date + "T12:00:00Z").getUTCDay()] || [];
+  return weekdayPeriods(new Date(date + "T12:00:00Z").getUTCDay());
 }
 export function slotHours(date: string, slot: string) {
   const period = workPeriods(date).find((p) => p.slot === slot);

@@ -1,3 +1,4 @@
+import { CatalogSection } from "./CatalogSection";
 import type { Accompaniment } from "../../../../shared/catalog.ts";
 import { slug, type Report } from "./model.ts";
 interface Props {
@@ -22,7 +23,10 @@ export function CatalogExtraFields({
 }: Props) {
   return (
     <>
-      <h3>{exists ? extra.label : "nouvel accompagnement"}</h3>
+      <CatalogSection title="pour accompagner">
+        Proposé dans les choix du plateau dînatoire, de la raclette ou de la
+        fondue.
+      </CatalogSection>
       <label htmlFor={`${formId}-label`}>nom</label>
       <input
         id={`${formId}-label`}
@@ -60,7 +64,7 @@ export function CatalogExtraFields({
       >
         <option value="">Tarif indépendant</option>
         {report.products
-          .filter((p) => !p.peopleOptions && !p.portionGrams)
+          .filter((p) => !["plateau", "raclette", "fondue"].includes(p.id))
           .map((p) => (
             <option value={p.id} key={p.id}>
               {p.name}
@@ -68,10 +72,16 @@ export function CatalogExtraFields({
           ))}
       </select>
       {extra.productId ? (
-        <p className="admin-catalog-help">
-          Le prix et la disponibilité suivent le premier format du produit
-          associé.
-        </p>
+        <div className="catalog-linked-product">
+          <p>Tarif et disponibilité liés au produit.</p>
+          <strong>
+            {
+              report.products.find((product) => product.id === extra.productId)
+                ?.name
+            }
+          </strong>
+          <small>Le premier format est proposé en accompagnement.</small>
+        </div>
       ) : (
         <>
           <label htmlFor={`${formId}-extra-price`}>
@@ -88,7 +98,7 @@ export function CatalogExtraFields({
           />
         </>
       )}
-      <h4>proposer avec</h4>
+      <h4>où le proposer</h4>
       <div className="admin-catalog-checks">
         {[
           ["plateau", "Plateaux"],
@@ -117,7 +127,7 @@ export function CatalogExtraFields({
           checked={extra.available}
           onChange={(e) => patchExtra({ available: e.target.checked })}
         />
-        Accompagnement disponible
+        Proposer cet accompagnement
       </label>
     </>
   );

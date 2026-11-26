@@ -24,7 +24,7 @@ export function ProductInformation({ product }: { product: Product }) {
             créneau souhaité.
           </p>
           <p>Règlement sur place au retrait.</p>
-          <Link to="/contact">Trouver la fromagerie</Link>
+          <Link to="/la-maison">Trouver la fromagerie</Link>
         </AnimatedDetails>
       </div>
       <p className="plateau-pickup-note">

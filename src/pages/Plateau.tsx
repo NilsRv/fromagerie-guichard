@@ -1,9 +1,11 @@
+import { productPhotos } from "../../shared/plateau";
 import type { PurchaseProps } from "../types";
 import { ProductPurchaseForm } from "../components/ProductPurchaseForm";
 import { ProductInformation } from "../components/ProductInformation";
 import { ProductGallery } from "../components/ProductGallery";
 import { Link } from "../components/ui";
 import { getProduct } from "../../shared/catalog";
+import { fieldPointerInteractions } from "../components/checkout/form-interactions";
 
 export function PlateauPage({
   cart,
@@ -13,24 +15,21 @@ export function PlateauPage({
   const plateau = getProduct("plateau");
   if (!plateau) return null;
   return (
-    <div className="plateau-page">
+    <div className="plateau-page" {...fieldPointerInteractions}>
       <section
         className="plateau-order page-pad"
         aria-labelledby="plateau-title"
       >
         <div className="plateau-layout">
           <ProductGallery
-            photos={[
-              { name: plateau.image, label: plateau.name },
-              {
-                name: "fromages1.webp",
-                label: "Autre composition de la fromagerie",
-              },
-              {
-                name: "plateau2.webp",
-                label: "Détail d’un plateau de la fromagerie",
-              },
-            ]}
+            key={productPhotos(plateau).join("|")}
+            photos={productPhotos(plateau).map((name, index) => ({
+              name,
+              label:
+                index === 0
+                  ? plateau.name
+                  : `Plateau de fromages · vue ${index + 1}`,
+            }))}
           />
           <div className="plateau-details">
             <h1 id="plateau-title">

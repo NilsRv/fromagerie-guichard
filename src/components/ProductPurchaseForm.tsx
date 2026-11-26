@@ -1,12 +1,16 @@
+import { ExtraPriceNote } from "./ExtraPriceNote";
+import {
+  plateauTypes,
+  optionLabel,
+  visibleOptions,
+  visiblePeopleOptions,
+} from "../../shared/plateau";
 import type { FormEvent } from "react";
 import type { Customization } from "../../shared/domain/types";
 import type { PurchaseProps } from "../types";
 import { RaclettePurchaseForm } from "./RaclettePurchaseForm";
 import { OccasionChoices, MealPreferences } from "./MealPreferences";
-import {
-  lineUnitPrice,
-  hasUnpricedExtra,
-} from "../../shared/domain/customization";
+import { lineUnitPrice } from "../../shared/domain/customization";
 import { useState } from "react";
 import { FormatOption } from "./FormatOption";
 import { PurchaseActions } from "./PurchaseActions";
@@ -26,26 +30,32 @@ export function ProductPurchaseForm(props: PurchaseProps) {
   );
 }
 function StandardProductPurchaseForm({ product, cart, onAdd }: PurchaseProps) {
+  const options = visibleOptions(product);
+  const counts = visiblePeopleOptions(product);
   const initialOption =
-    product.options.find((option) =>
+    options.find((option) =>
       product.peopleOptions
-        ? product.peopleOptions.some((count) =>
-            productAvailable(product, option, count),
-          )
+        ? counts.some((count) => productAvailable(product, option, count))
         : productAvailable(product, option),
-    ) ?? product.options[0];
+    ) ??
+    options[0] ??
+    product.options[0];
   const people = product.id === "plateau";
   const seasonal = product.id === "fondue";
   const configurable = people || seasonal;
-  const [customization, setCustomization] = useState<Customization>({
+  const [selectedCustomization, setCustomization] = useState<Customization>({
     ...(people
-      ? { occasion: "fin-de-repas" }
+      ? {
+          occasion:
+            plateauTypes(product).find((type) => type.visible && type.available)
+              ?.id ?? plateauTypes(product)[0]?.id,
+        }
       : {
           people:
-            product.peopleOptions?.find((count) =>
+            counts.find((count) =>
               productAvailable(product, initialOption, count),
             ) ??
-            product.peopleOptions?.[0] ??
+            counts[0] ??
             2,
         }),
     extras: [],
@@ -54,13 +64,62 @@ function StandardProductPurchaseForm({ product, cart, onAdd }: PurchaseProps) {
   function changeCustomization(value: Customization) {
     setCustomization(value);
   }
-  const [option, setOption] = useState(initialOption);
+  const [selectedOption, setOption] = useState(initialOption);
+  const option = options.includes(selectedOption)
+    ? selectedOption
+    : initialOption;
+  const visibleTypes = plateauTypes(product).filter((type) => type.visible);
+  const selectedType =
+    visibleTypes.find((type) => type.id === selectedCustomization.occasion) ??
+    visibleTypes.find((type) => type.available) ??
+    visibleTypes[0];
+  const customization = people
+    ? {
+        ...selectedCustomization,
+        occasion: selectedType?.id,
+        extras: selectedCustomization.extras.filter(
+          (id) =>
+            selectedType?.accompaniments &&
+            (!product.plateauTypes || selectedType.extraIds.includes(id)) &&
+            getCatalogSnapshot().extras.some(
+              (extra) =>
+                extra.id === id &&
+                extra.compatibleProducts.includes(product.id),
+            ),
+        ),
+      }
+    : seasonal
+      ? {
+          ...selectedCustomization,
+          people: counts.includes(selectedCustomization.people ?? 0)
+            ? selectedCustomization.people
+            : (counts.find((count) =>
+                productAvailable(product, option, count),
+              ) ?? counts[0]),
+        }
+      : selectedCustomization;
+  // A catalogue refresh can hide the current choice. Reconcile only those
+  // choices so the customer's notes and remaining selections stay intact.
+  if (selectedOption !== option) setOption(option);
+  if (
+    (seasonal && selectedCustomization.people !== customization.people) ||
+    (people &&
+      (selectedCustomization.occasion !== customization.occasion ||
+        selectedCustomization.extras.length !== customization.extras.length))
+  )
+    setCustomization(customization);
   const price = lineUnitPrice({
     id: product.id,
     option,
     ...(configurable ? { customization } : {}),
   });
   const available =
+    (!people || options.includes(option)) &&
+    (!people ||
+      plateauTypes(product).some(
+        (type) =>
+          type.id === customization.occasion && type.available && type.visible,
+      )) &&
     productAvailable(
       product,
       option,
@@ -89,12 +148,21 @@ function StandardProductPurchaseForm({ product, cart, onAdd }: PurchaseProps) {
     <form className="plateau-form" onSubmit={submit}>
       {people && (
         <OccasionChoices
+          product={product}
           value={customization.occasion ?? "fin-de-repas"}
           onChange={(occasion) =>
             changeCustomization({
               ...customization,
               occasion,
-              extras: occasion === "dinatoire" ? customization.extras : [],
+              extras: customization.extras.filter((id) => {
+                const type = plateauTypes(product).find(
+                  (type) => type.id === occasion,
+                );
+                return (
+                  type?.accompaniments &&
+                  (!product.plateauTypes || type.extraIds.includes(id))
+                );
+              }),
             })
           }
         />
@@ -113,9 +181,10 @@ function StandardProductPurchaseForm({ product, cart, onAdd }: PurchaseProps) {
               : "votre format : "}
           {people && (
             <MealHelp label="Voir les poids des plateaux">
-              {product.options.map((value) => (
+              {options.map((value) => (
                 <span className="occasion-help-item" key={value}>
-                  <strong>{value}</strong>
+                  <strong>{optionLabel(product, value)}</strong>
+
                   <span>{product.weightLabels?.[value]}</span>
                 </span>
               ))}
@@ -123,7 +192,7 @@ function StandardProductPurchaseForm({ product, cart, onAdd }: PurchaseProps) {
           )}
           {seasonal && (
             <MealHelp label="Découvrir la composition des fondues">
-              {product.options.map((value) => (
+              {options.map((value) => (
                 <span className="occasion-help-item" key={value}>
                   <strong>{value.toLocaleLowerCase("fr-FR")}</strong>
                   <span>{product.compositions?.[value]}</span>
@@ -139,15 +208,16 @@ function StandardProductPurchaseForm({ product, cart, onAdd }: PurchaseProps) {
             configurable
               ? undefined
               : {
-                  gridTemplateColumns: `repeat(${Math.min(3, product.options.length)}, minmax(0, 1fr))`,
+                  gridTemplateColumns: `repeat(${Math.max(1, Math.min(3, options.length))}, minmax(0, 1fr))`,
                 }
           }
         >
-          {product.options.map((value) => (
+          {options.map((value) => (
             <FormatOption
               key={value}
               name={people ? "plateau-people" : "product-format"}
               value={value}
+              label={optionLabel(product, value)}
               disabled={!productAvailable(product, value)}
               checked={option === value}
               onChange={() => {
@@ -166,7 +236,7 @@ function StandardProductPurchaseForm({ product, cart, onAdd }: PurchaseProps) {
           <legend className="meal-help-legend">
             nombre de personnes
             <MealHelp label="Voir les poids des fondues">
-              {product.peopleOptions?.map((count) => (
+              {counts.map((count) => (
                 <span className="occasion-help-item" key={count}>
                   <strong>{count} personnes</strong>
                   <span>{product.weightLabels?.[count]}</span>
@@ -175,7 +245,7 @@ function StandardProductPurchaseForm({ product, cart, onAdd }: PurchaseProps) {
             </MealHelp>
           </legend>
           <div className="plateau-format-choices plateau-people-choices">
-            {product.peopleOptions?.map((count) => (
+            {counts.map((count) => (
               <FormatOption
                 key={count}
                 name="fondue-people"
@@ -210,10 +280,8 @@ function StandardProductPurchaseForm({ product, cart, onAdd }: PurchaseProps) {
           <p>Confirmé par téléphone avant préparation.</p>
         </div>
       )}
-      {hasUnpricedExtra({ customization }) && (
-        <p className="meal-price-note">
-          Supplément charcuterie en plus, à confirmer par la boutique.
-        </p>
+      {configurable && (
+        <ExtraPriceNote product={product} customization={customization} />
       )}
       {!canAdd && (
         <p className="meal-price-note" role="status">

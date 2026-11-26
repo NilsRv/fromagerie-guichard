@@ -99,6 +99,7 @@
 }
 @media (max-width: 767px) {
   .cart-toast {
+    grid-template-columns: 28px minmax(0, 1fr) 44px;
     top: auto;
     bottom: calc(18px + env(safe-area-inset-bottom));
     right: var(--site-gutter);
@@ -110,6 +111,14 @@
   }
   .cart-toast-name {
     font-size: 20px;
+  }
+  .cart-toast-close {
+    width: 44px;
+    height: 44px;
+  }
+  .cart-toast-link {
+    min-height: 44px;
+    margin-top: 6px;
   }
 }
 @media (prefers-reduced-motion: reduce) {

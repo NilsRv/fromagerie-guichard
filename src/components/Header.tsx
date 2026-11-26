@@ -1,3 +1,5 @@
+import { AdminAccountMenu } from "./admin/AdminAccountMenu";
+import { adminTabs, useAdminNavigation } from "./admin/AdminNavigation";
 import { useEffect, useRef, useState } from "react";
 import { Menu, X, ShoppingBasket, ArrowLeft } from "lucide-react";
 import { Link } from "./ui";
@@ -12,6 +14,8 @@ export function Header({
   count: number;
   onCart: () => void;
 }) {
+  const isAdmin = path === "/gestion";
+  const { navigation: admin } = useAdminNavigation();
   const isCheckout = path === "/commande";
   const [menu, setMenu] = useState(false);
   const basket = useRef<HTMLDivElement>(null);
@@ -44,10 +48,34 @@ export function Header({
   useEffect(() => setMenu(false), [path]);
   useEffect(() => {
     if (!menu) return;
+    const mobile = window.matchMedia(
+      "(max-width: 1100px), (max-width: 1400px) and (pointer: coarse)",
+    );
+    const overflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const resize = () => {
+      if (!mobile.matches) setMenu(false);
+    };
     const fn = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
         setMenu(false);
         document.querySelector<HTMLButtonElement>(".menu-toggle")?.focus();
+      }
+      if (e.key === "Tab") {
+        const controls = [
+          ...document.querySelectorAll<HTMLElement>(
+            ".header .menu-toggle, .header .nav :is(a, button):not(:disabled), .admin-user-email, .floating-cart .cart-button",
+          ),
+        ].filter((element) => element.getClientRects().length);
+        const first = controls[0],
+          last = controls[controls.length - 1];
+        if (e.shiftKey && document.activeElement === first) {
+          e.preventDefault();
+          last?.focus();
+        } else if (!e.shiftKey && document.activeElement === last) {
+          e.preventDefault();
+          first?.focus();
+        }
       }
     };
     const outside = (e: PointerEvent) => {
@@ -55,15 +83,26 @@ export function Header({
         setMenu(false);
     };
     window.addEventListener("keydown", fn);
+    mobile.addEventListener("change", resize);
     document.addEventListener("pointerdown", outside);
     return () => {
       window.removeEventListener("keydown", fn);
+      mobile.removeEventListener("change", resize);
       document.removeEventListener("pointerdown", outside);
+      document.body.style.overflow = overflow;
     };
   }, [menu]);
   return (
     <>
-      <header className={isCheckout ? "header header-checkout" : "header"}>
+      <header
+        className={
+          isAdmin
+            ? "header header-admin"
+            : isCheckout
+              ? "header header-checkout"
+              : "header"
+        }
+      >
         {isCheckout && (
           <Link to="/plateaux" className="checkout-back">
             <ArrowLeft size={18} aria-hidden="true" />
@@ -77,7 +116,7 @@ export function Header({
         >
           <Wordmark />
         </Link>
-        {!isCheckout && (
+        {!isCheckout && (!isAdmin || admin) && (
           <>
             <div className="header-actions">
               <button
@@ -93,43 +132,67 @@ export function Header({
             <nav
               id="main-navigation"
               className={menu ? "nav open" : "nav"}
-              aria-label="Navigation principale"
+              aria-label={
+                isAdmin ? "Gestion boutique" : "Navigation principale"
+              }
               onClick={(e) => {
                 if (e.target instanceof Element && e.target.closest("a"))
                   setMenu(false);
               }}
             >
-              {links.map(([to, label]) => (
-                <Link
-                  key={to}
-                  to={to}
-                  aria-current={path === to ? "page" : undefined}
-                  aria-label={label}
-                >
-                  <span className="nav-label">{label}</span>
-                </Link>
-              ))}
+              {isAdmin && admin
+                ? adminTabs.map(([view, label]) => (
+                    <button
+                      key={view}
+                      type="button"
+                      aria-pressed={admin.view === view}
+                      disabled={admin.locked && admin.view !== view}
+                      onClick={() => {
+                        admin.selectView(view);
+                        setMenu(false);
+                      }}
+                    >
+                      <span className="nav-label">{label}</span>
+                    </button>
+                  ))
+                : links.map(([to, label]) => (
+                    <Link
+                      key={to}
+                      to={to}
+                      aria-current={path === to ? "page" : undefined}
+                      aria-label={label}
+                    >
+                      <span className="nav-label">{label}</span>
+                    </Link>
+                  ))}
             </nav>
           </>
         )}
+        {isAdmin && admin?.email && (
+          <AdminAccountMenu email={admin.email} onSignOut={admin.signOut} />
+        )}
       </header>
-      <div
-        className={isCheckout ? "floating-cart checkout-cart" : "floating-cart"}
-        ref={basket}
-      >
-        <button
-          className="cart-button"
-          onClick={() => {
-            setMenu(false);
-            onCart();
-          }}
-          aria-label={`Ouvrir le panier, ${count} article${count > 1 ? "s" : ""}`}
+      {!isAdmin && (
+        <div
+          className={
+            isCheckout ? "floating-cart checkout-cart" : "floating-cart"
+          }
+          ref={basket}
         >
-          <ShoppingBasket size={21} />
-          <span className="cart-word">Panier</span>
-          <span className="cart-count">({count})</span>
-        </button>
-      </div>
+          <button
+            className="cart-button"
+            onClick={() => {
+              setMenu(false);
+              onCart();
+            }}
+            aria-label={`Ouvrir le panier, ${count} article${count > 1 ? "s" : ""}`}
+          >
+            <ShoppingBasket size={21} />
+            <span className="cart-word">Panier</span>
+            <span className="cart-count">({count})</span>
+          </button>
+        </div>
+      )}
     </>
   );
 }

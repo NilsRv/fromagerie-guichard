@@ -1,3 +1,4 @@
+import { productPhotos } from "../../shared/plateau";
 import type { PurchaseProps } from "../types";
 import { ProductPurchaseForm } from "../components/ProductPurchaseForm";
 import { ProductInformation } from "../components/ProductInformation";
@@ -19,15 +20,16 @@ export function SeasonalPage({
       >
         <div className="plateau-layout">
           <ProductGallery
-            photos={[
-              { name: product.image, label: "Les fromages de la boutique" },
-            ]}
+            key={productPhotos(product).join("|")}
+            photos={productPhotos(product).map((name, index) => ({
+              name,
+              label: `${product.name} · photo ${index + 1}`,
+            }))}
           />
           <div className="plateau-details">
             <h1 id="seasonal-title">
               les <em>{raclette ? "raclettes" : "fondues"}</em>
             </h1>
-            <p className="plateau-description">{product.description}</p>
             <ProductPurchaseForm
               onAddMany={onAddMany}
               product={product}

@@ -39,10 +39,8 @@ export function usePageMetadata(path: string) {
         "Choisissez votre fondue et vos accompagnements. Retrait à la Fromagerie Guichard à Cachan.",
       "/autres-produits":
         "Pâte de coing, pâtes de fruits et crèmerie : les accompagnements de la Fromagerie Guichard à Cachan.",
-      "/a-propos":
-        "Découvrez la Fromagerie Guichard, une fromagerie de quartier au 18 rue Guichard à Cachan.",
-      "/contact":
-        "Retrouvez la Fromagerie Guichard au 18 rue Guichard, 94230 Cachan. Itinéraire, horaires sur Google et téléphone : 01 46 64 26 10.",
+      "/la-maison":
+        "Découvrez la Fromagerie Guichard à Cachan. Adresse, horaires, itinéraire et téléphone : retrouvez-nous au 18 rue Guichard.",
       "/informations":
         "Informations sur les demandes de retrait, les données personnelles et le contact de la Fromagerie Guichard.",
     };

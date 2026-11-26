@@ -4,6 +4,7 @@ import type { FormEvent } from "react";
 type ShopSession = {
   mode: "account" | "demo-key";
   authenticated: boolean;
+  user?: { name: string; email: string };
   setupRequired?: boolean;
   recoveryEnabled?: boolean;
 };

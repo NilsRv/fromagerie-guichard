@@ -1,3 +1,9 @@
+import { productAvailable } from "../shared/catalog.ts";
+import {
+  visibleOptions,
+  visiblePeopleOptions,
+  defaultPlateauTypes,
+} from "../shared/plateau.ts";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { randomUUID } from "node:crypto";
@@ -167,7 +173,13 @@ test("Catalogue PostgreSQL : édition, prix autoritaires, concurrence, stock, hi
     await assert.rejects(save("product", invalid), (e) => e.status === 400);
     const removed = product();
     removed.options = removed.options.slice(1);
-    await assert.rejects(save("product", removed), (e) => e.status === 400);
+    await save("product", removed);
+    assert.ok(!product().options.includes("4/5 personnes"));
+    await save("product", {
+      ...removed,
+      options: ["4/5 personnes", ...removed.options],
+      prices: { ...removed.prices, "4/5 personnes": 42 },
+    });
     p = product();
     p.unavailableOptions = ["4/5 personnes"];
     await save("product", p);
@@ -313,6 +325,133 @@ test("Catalogue PostgreSQL : édition, prix autoritaires, concurrence, stock, hi
         })
       ).status,
       400,
+    );
+    p = product();
+    p.plateauTypes = structuredClone(defaultPlateauTypes);
+    p.plateauTypes[0] = {
+      ...p.plateauTypes[0],
+      name: "Après repas",
+      priceAdjustment: 4.75,
+    };
+    p.optionLabels = { "4/5 personnes": "4 à 6 personnes" };
+    p.optionDescriptions = { "4/5 personnes": "Pour une petite table" };
+    p.noteSuggestions = ["Sans bleu"];
+    p.photos = [photo.url, "plateau2.webp"];
+    p.hiddenOptions = ["10/12 personnes"];
+    await save("product", p);
+    const restored = product();
+    assert.equal(restored.plateauTypes[0].priceAdjustment, 4.75);
+    assert.deepEqual(restored.photos, [photo.url, "plateau2.webp"]);
+    assert.deepEqual(restored.noteSuggestions, ["Sans bleu"]);
+    const configured = await store.submit(body(), new Date(), () => {});
+    assert.equal(configured.order.items[0].unitPrice, 46.75);
+    assert.equal(
+      configured.order.items[0].customization.occasionLabel,
+      "Après repas",
+    );
+    assert.equal(
+      configured.order.items[0].customization.formatLabel,
+      "4 à 6 personnes",
+    );
+    await assert.rejects(
+      save("product", { ...restored, photos: Array(6).fill("plateau1.webp") }),
+      (e) => e.status === 400,
+    );
+    await assert.rejects(
+      save("product", {
+        ...restored,
+        plateauTypes: [{ ...restored.plateauTypes[0], extraIds: ["inconnu"] }],
+      }),
+      (e) => e.status === 400,
+    );
+    const again = product();
+    again.plateauTypes[0].name = "Nouveau nom";
+    again.prices["4/5 personnes"] = 100;
+    await save("product", again);
+    const historic = (await store.list()).find(
+      (order) => order.reference === configured.order.reference,
+    );
+    assert.equal(historic.items[0].customization.occasionLabel, "Après repas");
+    assert.equal(historic.items[0].unitPrice, 46.75);
+    const seasonalProduct = (id) =>
+      structuredClone(snapshot.products.find((product) => product.id === id));
+    let raclette = seasonalProduct("raclette");
+    raclette.hiddenOptions = ["Nature"];
+    await save("product", raclette);
+    assert.deepEqual(seasonalProduct("raclette").hiddenOptions, ["Nature"]);
+    assert.equal(
+      productAvailable(seasonalProduct("raclette"), "Nature"),
+      false,
+    );
+    assert.ok(!visibleOptions(seasonalProduct("raclette")).includes("Nature"));
+    raclette = seasonalProduct("raclette");
+    raclette.options = raclette.options.filter((option) => option !== "Nature");
+    raclette.hiddenOptions = [];
+    raclette.unavailableOptions = raclette.unavailableOptions.filter(
+      (option) => option !== "Nature",
+    );
+    await save("product", raclette);
+    assert.ok(!seasonalProduct("raclette").options.includes("Nature"));
+    let fondue = seasonalProduct("fondue");
+    fondue.hiddenOptions = ["Suisse"];
+    fondue.hiddenPeopleOptions = [6];
+    await save("product", fondue);
+    assert.deepEqual(visiblePeopleOptions(seasonalProduct("fondue")), [4, 10]);
+    assert.equal(
+      productAvailable(seasonalProduct("fondue"), "Savoyarde", 6),
+      false,
+    );
+    assert.equal(
+      productAvailable(seasonalProduct("fondue"), "Suisse", 4),
+      false,
+    );
+    await assert.rejects(
+      store.submit(
+        {
+          ...body(),
+          items: [
+            {
+              id: "fondue",
+              option: "Savoyarde",
+              quantity: 1,
+              customization: { people: 6, extras: [], comment: "" },
+            },
+          ],
+        },
+        new Date(),
+        () => {},
+      ),
+      (error) => error.status === 400 || error.status === 409,
+    );
+    await assert.rejects(
+      save("product", {
+        ...seasonalProduct("fondue"),
+        hiddenPeopleOptions: [20],
+      }),
+      (error) => error.status === 400,
+    );
+    fondue = seasonalProduct("fondue");
+    fondue.options = ["Savoyarde"];
+    fondue.hiddenOptions = [];
+    fondue.peopleOptions = [4, 10];
+    fondue.hiddenPeopleOptions = [];
+    fondue.unavailableOptions = [];
+    fondue.unavailablePeople = {};
+    await save("product", fondue);
+    assert.deepEqual(seasonalProduct("fondue").options, ["Savoyarde"]);
+    assert.deepEqual(seasonalProduct("fondue").peopleOptions, [4, 10]);
+    assert.equal(
+      productAvailable(seasonalProduct("fondue"), "Savoyarde", 6),
+      false,
+    );
+    assert.ok(!("6" in seasonalProduct("fondue").pricesByPeople.Savoyarde));
+    await assert.rejects(
+      save("product", { ...seasonalProduct("fondue"), options: [] }),
+      (error) => error.status === 400,
+    );
+    await assert.rejects(
+      save("product", { ...seasonalProduct("fondue"), peopleOptions: [] }),
+      (error) => error.status === 400,
     );
     const quoteStale = await fetch(server.base + "/api/discounts/quote", {
       method: "POST",

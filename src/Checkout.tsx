@@ -421,7 +421,7 @@ export function Checkout({
               target="_blank"
               rel="noreferrer"
             >
-              Confidentialité
+              <span>Confidentialité</span>
             </a>
           </p>
           <div className="checkout-bottom">

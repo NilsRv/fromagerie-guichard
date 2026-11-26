@@ -14,20 +14,9 @@ import type {
   Product,
 } from "./types.ts";
 
+import { plateauTypes, optionLabel } from "../plateau.ts";
+
 export { catalogExtras as accompaniments } from "../catalog.ts";
-export const occasions: Record<
-  Occasion,
-  { label: string; preparation: string }
-> = {
-  "fin-de-repas": {
-    label: "Fin de repas",
-    preparation: "Quelques coupes, le reste à découper à table.",
-  },
-  dinatoire: {
-    label: "Dînatoire",
-    preparation: "Tous les fromages sont prédécoupés, prêts à partager.",
-  },
-};
 export function normalizeCustomization(
   product: Product | undefined,
   raw: unknown,
@@ -47,7 +36,7 @@ export function normalizeCustomization(
   if (
     product.id === "plateau" &&
     (typeof raw.occasion !== "string" ||
-      !Object.hasOwn(occasions, raw.occasion))
+      !plateauTypes(product).some((type) => type.id === raw.occasion))
   )
     return null;
   const count =
@@ -68,8 +57,15 @@ export function normalizeCustomization(
   const eligible = catalog.extras.filter((extra) =>
     extra.compatibleProducts.includes(product.id),
   );
-  const allowed =
-    seasonal || raw.occasion === "dinatoire" ? eligible.map((x) => x.id) : [];
+  const type = plateauTypes(
+    product,
+    eligible.map((extra) => extra.id),
+  ).find((type) => type.id === raw.occasion);
+  const allowed = seasonal
+    ? eligible.map((x) => x.id)
+    : type?.accompaniments
+      ? eligible.filter((x) => type.extraIds.includes(x.id)).map((x) => x.id)
+      : [];
   if (
     raw.extras.some(
       (id: unknown) => typeof id !== "string" || !allowed.includes(id),
@@ -94,7 +90,7 @@ export function customizationSummary(config?: Customization) {
   if (!config) return "";
   return [
     config.occasion &&
-      `${occasions[config.occasion]?.label} · ${occasions[config.occasion]?.preparation}`,
+      `${config.occasionLabel ?? plateauTypes(getProduct("plateau")).find((type) => type.id === config.occasion)?.name ?? config.occasion} · ${config.occasionDescription ?? plateauTypes(getProduct("plateau")).find((type) => type.id === config.occasion)?.description ?? ""}`,
     config.portions &&
       `${config.portions} portion${config.portions > 1 ? "s" : ""} de ${config.portionGrams ?? racletteGrams()} g (${config.portions * (config.portionGrams ?? racletteGrams())} g)`,
     config.people && `${config.people} personne${config.people > 1 ? "s" : ""}`,
@@ -109,8 +105,10 @@ export function customizationSummary(config?: Customization) {
 }
 export function selectionName(line: CartLine) {
   if (line.id === "plateau") {
-    const occasion = occasions[line.customization?.occasion || "fin-de-repas"];
-    return `plateau ${occasion.label.toLocaleLowerCase("fr-FR")}`;
+    const type = plateauTypes(getProduct("plateau")).find(
+      (type) => type.id === (line.customization?.occasion || "fin-de-repas"),
+    );
+    return `plateau ${(line.customization?.occasionLabel ?? type?.name ?? "personnalisé").toLocaleLowerCase("fr-FR")}`;
   }
   if (["raclette", "fondue"].includes(line.id))
     return `${line.id} ${line.option.toLocaleLowerCase("fr-FR")}`;
@@ -138,6 +136,12 @@ export function lineUnitPrice(
         (product?.portionGrams
           ? (line.customization?.portions ?? line.customization?.people ?? 1)
           : 1) +
+        (product?.id === "plateau"
+          ? (plateauTypes(product).find(
+              (type) =>
+                type.id === (line.customization?.occasion ?? "fin-de-repas"),
+            )?.priceAdjustment ?? 0)
+          : 0) +
         (line.customization?.extras || []).reduce(
           (sum, id) =>
             sum + (catalog.extras.find((x) => x.id === id)?.price || 0),
@@ -181,7 +185,12 @@ export function selectionFormat(line: CartLine) {
     return `${config.portions} portion${config.portions > 1 ? "s" : ""} · ${config.portions * (config.portionGrams ?? racletteGrams())} g`;
   if (line.id === "fondue" && config?.people)
     return `${config.people} personnes`;
-  return line.option;
+  return (
+    config?.formatLabel ??
+    (getProduct(line.id)
+      ? optionLabel(getProduct(line.id)!, line.option)
+      : line.option)
+  );
 }
 export function accompanimentLabels(line: CartLine) {
   return (line.customization?.extras || [])

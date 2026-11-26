@@ -8,7 +8,7 @@ import { createDatabase } from "../server/db/client.ts";
 import { emailDeliveries } from "../server/db/schema.ts";
 import { startTestServer } from "./helpers/server.mjs";
 import { loginShop } from "./helpers/auth.mjs";
-import { launchBrowser } from "./helpers/browser.mjs";
+import { launchBrowser, openAdminTab } from "./helpers/browser.mjs";
 import { demoCheckout } from "./fixtures/checkout.js";
 assert.ok(process.env.TEST_DATABASE_URL, "Base de test dédiée requise.");
 const connection = createDatabase(process.env.TEST_DATABASE_URL);
@@ -69,9 +69,7 @@ try {
       201,
     );
     await page.goto(server.base + "/gestion");
-    await page
-      .getByRole("button", { name: "notifications", exact: true })
-      .click();
+    await openAdminTab(page, "notifications");
     const root = page.locator(".admin-emails");
     await root
       .getByText("Envois désactivés. Les notifications restent enregistrées.", {
@@ -100,9 +98,7 @@ try {
       .update(emailDeliveries)
       .set({ state: "unknown" })
       .where(eq(emailDeliveries.id, job.id));
-    await root
-      .getByRole("button", { name: "Actualiser les notifications" })
-      .click();
+    await page.evaluate(() => window.dispatchEvent(new Event("focus")));
     await root
       .getByText("À vérifier dans Brevo", { exact: true })
       .first()
@@ -119,12 +115,24 @@ try {
       await root.locator("[data-email-state=unknown] button").count(),
       0,
     );
+    await root.getByRole("button", { name: "à vérifier", exact: true }).click();
+    assert.equal(await root.locator("[data-email-state=queued]").count(), 0);
+    assert.ok((await root.locator("[data-email-state=unknown]").count()) > 0);
+    const search = root.getByRole("searchbox", {
+      name: "Rechercher une notification",
+    });
+    await search.fill("aucune-reference-correspondante");
+    await root
+      .getByText("Aucune notification ne correspond à votre recherche.", {
+        exact: true,
+      })
+      .waitFor();
+    await search.fill("");
+    await root.getByRole("button", { name: "toutes", exact: true }).click();
     await page.route("**/api/admin/emails", (route) =>
       route.fulfill({ status: 503, json: { message: "Test" } }),
     );
-    await root
-      .getByRole("button", { name: "Actualiser les notifications" })
-      .click();
+    await page.evaluate(() => window.dispatchEvent(new Event("focus")));
     await root.getByRole("alert").waitFor();
     assert.deepEqual(errors, []);
     console.log(

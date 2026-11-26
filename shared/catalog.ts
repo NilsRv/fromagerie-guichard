@@ -1,4 +1,6 @@
 // Fromages et épicerie : tarifs fictifs de maquette.
+import { plateauTypes } from "./plateau.ts";
+import { productPhotoNames } from "./product-photography.ts";
 import type { Product } from "./domain/types.ts";
 
 export const seedProducts: Product[] = [
@@ -9,7 +11,8 @@ export const seedProducts: Product[] = [
     description: "Choisissez vos fromages et le nombre de portions.",
     detail:
       "Fromages à raclette tranchés, par portions de 250 g. Nature, fumée, ail des ours, morbier ou 5 baies.",
-    image: "comptoir.webp",
+    image: "product-raclettes-selection-v1.webp",
+    photos: productPhotoNames("raclette"),
     options: ["Nature", "Fumée", "Ail des ours", "Morbier", "5 baies"],
     portionGrams: 250,
     prices: {
@@ -29,7 +32,8 @@ export const seedProducts: Product[] = [
     description: "Choisissez votre fondue et le nombre de convives.",
     detail:
       "Mélange de fromages pour fondue. Composition, portions et tarif confirmés par la boutique.",
-    image: "fromage-enavant.webp",
+    image: "product-fondues-preparation-v1.webp",
+    photos: productPhotoNames("fondue"),
     options: ["Savoyarde", "Suisse"],
     peopleOptions: [4, 6, 10],
     compositions: {
@@ -50,7 +54,8 @@ export const seedProducts: Product[] = [
     name: "Le plateau de fromages",
     detail:
       "Un plateau composé à la boutique selon les fromages du moment, vos envies et le nombre de personnes. Composition et créneau confirmés par téléphone avant préparation.",
-    image: "plateau1.webp",
+    image: "product-plateaux-composition-v1.webp",
+    photos: productPhotoNames("plateau"),
     tag: "À partager",
     options: ["4/5 personnes", "6/8 personnes", "10/12 personnes"],
     prices: { "4/5 personnes": 35, "6/8 personnes": 60, "10/12 personnes": 80 },
@@ -224,17 +229,19 @@ export function productAvailable(
     product.available !== false &&
     (!option ||
       (product.options.includes(option) &&
+        !product.hiddenOptions?.includes(option) &&
         !product.unavailableOptions?.includes(option))) &&
     (people === undefined ||
-      !option ||
-      !product.unavailablePeople?.[option]?.includes(people)),
+      (product.peopleOptions?.includes(people) &&
+        !product.hiddenPeopleOptions?.includes(people) &&
+        (!option || !product.unavailablePeople?.[option]?.includes(people)))),
   );
 }
 export function lineAvailable(
   line: {
     id: string;
     option: string;
-    customization?: { people?: number; extras: string[] };
+    customization?: { occasion?: string; people?: number; extras: string[] };
   },
   catalog = getCatalogSnapshot(),
 ) {
@@ -244,6 +251,13 @@ export function lineAvailable(
       line.option,
       line.customization?.people,
     ) &&
+    (line.id !== "plateau" ||
+      plateauTypes(getProduct(line.id, catalog)).some(
+        (type) =>
+          type.id === (line.customization?.occasion ?? "fin-de-repas") &&
+          type.available &&
+          type.visible,
+      )) &&
     !(line.customization?.extras ?? []).some(
       (id) => !catalog.extras.find((extra) => extra.id === id)?.available,
     )

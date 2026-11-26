@@ -1,3 +1,4 @@
+import { productPhotos } from "../../shared/plateau";
 import type { CartLine, Product } from "../../shared/domain/types";
 import type { AddToCart, PurchaseProps } from "../types";
 import { ProductPurchaseForm } from "../components/ProductPurchaseForm";
@@ -137,7 +138,13 @@ export function ProductPage({
         aria-labelledby="product-title"
       >
         <div className="plateau-layout">
-          <ProductGallery photos={[{ name: p.image, label: p.name }]} />
+          <ProductGallery
+            key={productPhotos(p).join("|")}
+            photos={productPhotos(p).map((name, index) => ({
+              name,
+              label: `${p.name} · photo ${index + 1}`,
+            }))}
+          />
           <div className="plateau-details">
             <h1 id="product-title">
               <em>{p.name}</em>

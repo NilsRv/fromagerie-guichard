@@ -1,3 +1,5 @@
+import { AdminSectionHeader, AdminNotice } from "./AdminWorkspace";
+import { MealHelp } from "../MealHelp";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { PickupDaySelector } from "../PickupDaySelector";
 import {
@@ -138,26 +140,11 @@ export function PickupClosures({
       aria-labelledby="admin-pickup-heading"
       aria-busy={busy}
     >
-      <div className="admin-pickup-heading">
-        <div>
-          <h2 id="admin-pickup-heading">vos créneaux de retrait</h2>
-          <p>
-            Fermez une demi-journée aux nouvelles commandes. Les commandes déjà
-            enregistrées sont conservées.
-          </p>
-        </div>
-        <button
-          type="button"
-          className="text-link"
-          disabled={busy}
-          onClick={() => {
-            setNotice("");
-            void load(true);
-          }}
-        >
-          Actualiser les créneaux
-        </button>
-      </div>
+      <AdminSectionHeader
+        title="vos créneaux de retrait"
+        id="admin-pickup-heading"
+        help="Fermez une demi-journée aux nouvelles commandes. Les commandes déjà enregistrées sont conservées. Les horaires sont ceux de la boutique, sur les trois prochaines semaines, à l’heure de Paris."
+      />
       <div className="admin-pickup-layout">
         <div className="admin-pickup-calendar">
           <PickupDaySelector
@@ -171,9 +158,6 @@ export function PickupClosures({
               setNotice("");
             }}
           />
-          <p className="admin-pickup-window">
-            Les trois prochaines semaines · heure de Paris
-          </p>
         </div>
         <div className="admin-pickup-day">
           <h3>{formatPickupDate(date)}</h3>
@@ -207,18 +191,13 @@ export function PickupClosures({
                       key={key}
                     >
                       <div className="admin-pickup-period-title">
-                        <h4>{period.slot.toLowerCase()}</h4>
-                        <span className="admin-pickup-state">
-                          {elapsed
-                            ? "terminé"
-                            : closure
-                              ? "fermé au retrait"
-                              : "ouvert au retrait"}
-                        </span>
+                        <div>
+                          <h4>{period.slot.toLowerCase()}</h4>
+                          <p className="admin-pickup-hours">
+                            {slotHours(date, period.slot).replace(" – ", " - ")}
+                          </p>
+                        </div>
                       </div>
-                      <p className="admin-pickup-hours">
-                        {slotHours(date, period.slot)}
-                      </p>
                       <p className="admin-pickup-count">
                         {count
                           ? `${count} commande${count > 1 ? "s" : ""} enregistrée${count > 1 ? "s" : ""}`
@@ -243,29 +222,38 @@ export function PickupClosures({
               <div className="admin-pickup-note">
                 <span id="closure-reason-label">
                   motif interne <small>facultatif</small>
+                  <MealHelp label="Aide : motif interne">
+                    Associé au prochain créneau fermé, sans être affiché aux
+                    clients.
+                  </MealHelp>
                 </span>
                 <input
                   aria-labelledby="closure-reason-label"
-                  aria-describedby="closure-reason-help"
                   value={reason}
                   maxLength={500}
                   disabled={busy || stale}
                   onChange={(event) => setReason(event.target.value)}
                   placeholder="Une précision pour la boutique…"
                 />
-                <p id="closure-reason-help">
-                  Associé au prochain créneau fermé, sans être affiché aux
-                  clients.
-                </p>
               </div>
             </>
           )}
         </div>
       </div>
-      {notice && (
-        <p className="admin-pickup-notice" role="status">
-          {notice}
-        </p>
+      <AdminNotice
+        title={notice}
+        label="Créneaux"
+        onDismiss={() => setNotice("")}
+      />
+      {error && (
+        <button
+          type="button"
+          className="text-link"
+          disabled={busy}
+          onClick={() => void load(true)}
+        >
+          Réessayer
+        </button>
       )}
       {error && (
         <p className="form-error" role="alert">

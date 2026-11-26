@@ -1,12 +1,9 @@
 import { useAutoResizeTextarea } from "../hooks/useAutoResizeTextarea";
 import { MAX_COMMENT_LENGTH } from "../../shared/domain/constants";
-import { useId, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 
-const starters = [
-  { label: "envie de…", prefix: "Envie de " },
-  { label: "sans…", prefix: "Sans " },
-  { label: "allergie à…", prefix: "Allergie à " },
-];
+import { defaultNoteSuggestions } from "../../shared/plateau";
+import { getProduct } from "../../shared/catalog";
 
 export function PlateauNotes({
   value,
@@ -15,8 +12,16 @@ export function PlateauNotes({
   value: string;
   onChange: (value: string) => void;
 }) {
+  const starters = (
+    getProduct("plateau")?.noteSuggestions ?? defaultNoteSuggestions
+  ).map((prefix) => ({
+    prefix: prefix.trimEnd() + " ",
+    label: prefix.trimEnd() + "…",
+  }));
   const id = useId();
   const pendingCaret = useRef<number | null>(null);
+  const editor = useRef<HTMLDivElement>(null);
+  const pointerInteraction = useRef(false);
   const [focused, setFocused] = useState(false);
   const expanded = focused || Boolean(value.trim());
   const field = useAutoResizeTextarea(value, expanded);
@@ -29,6 +34,35 @@ export function PlateauNotes({
       pendingCaret.current = null;
     }
   }, [value, expanded]);
+
+  useEffect(() => {
+    const down = (event: PointerEvent) => {
+      if (event.button === 0) pointerInteraction.current = true;
+    };
+    const finish = (event: Event) => {
+      pointerInteraction.current = false;
+      if (
+        event.target instanceof Node &&
+        !editor.current?.contains(event.target)
+      ) {
+        field.current?.blur();
+      }
+      if (!editor.current?.contains(document.activeElement)) {
+        setFocused(false);
+        if (value && !value.trim()) onChange("");
+      }
+    };
+    document.addEventListener("pointerdown", down, true);
+    // Let the clicked control receive its click before collapsing the empty
+    // editor. Collapsing on blur moved accordions between pointerdown and click.
+    document.addEventListener("click", finish);
+    document.addEventListener("pointercancel", finish);
+    return () => {
+      document.removeEventListener("pointerdown", down, true);
+      document.removeEventListener("click", finish);
+      document.removeEventListener("pointercancel", finish);
+    };
+  }, [value, onChange, field]);
 
   function existingLine(prefix: string) {
     let offset = 0;
@@ -72,9 +106,11 @@ export function PlateauNotes({
       </div>
       <div
         className="meal-comment-editor"
+        ref={editor}
         onFocusCapture={() => setFocused(true)}
         onBlurCapture={(event) => {
           if (!event.currentTarget.contains(event.relatedTarget)) {
+            if (pointerInteraction.current) return;
             setFocused(false);
             if (value && !value.trim()) onChange("");
           }
@@ -110,7 +146,9 @@ export function PlateauNotes({
                       existingLine(prefix) === -1 &&
                       insertion(prefix).text.length > MAX_COMMENT_LENGTH
                     }
-                    onPointerDown={(event) => event.preventDefault()}
+                    onPointerDown={(event) => {
+                      if (event.pointerType === "mouse") event.preventDefault();
+                    }}
                     onClick={() => start(prefix)}
                     aria-label={`Préciser : ${label}`}
                   >

@@ -1,3 +1,4 @@
+import { plateauTypes } from "../plateau.ts";
 import { isRecord } from "./types.ts";
 import type { CartLine, Customization, Product } from "./types.ts";
 import { normalizeCustomization, sameCartLine } from "./customization.ts";
@@ -122,6 +123,16 @@ export function addCartItems(cart: CartLine[], entries: unknown): CartLine[] {
     )
       return cart;
     if (config === null) return cart;
+    if (
+      product.id === "plateau" &&
+      !plateauTypes(product).some(
+        (type) =>
+          type.id === (config?.occasion ?? "fin-de-repas") &&
+          type.available &&
+          type.visible,
+      )
+    )
+      return cart;
     const candidate = {
       id: product.id,
       option,

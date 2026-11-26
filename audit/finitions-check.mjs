@@ -46,9 +46,9 @@ try {
     await page.locator(".cart-dialog").waitFor();
     assert.equal(await page.locator(".quantity > span").innerText(), "2");
     assert.match(await page.locator(".cart-total").innerText(), /120/);
-    await page
-      .getByRole("button", { name: "Vider le panier", exact: true })
-      .click();
+    while (await page.locator(".cart-line").count()) {
+      await page.locator("[data-cart-decrease]").first().click();
+    }
     await page.keyboard.press("Escape");
     assert.equal(
       await page

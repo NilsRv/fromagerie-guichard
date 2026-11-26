@@ -1,8 +1,10 @@
+import { installRoundDots } from "./round-dots";
 import { loadRuntime } from "./runtime.ts";
 import { useEffect, useState } from "react";
 import { refreshCatalog } from "./catalog-client.ts";
 import { createRoot } from "react-dom/client";
 import App from "./App";
+import { PageLoading } from "./components/PageLoading";
 import "./styles/index.css";
 
 const root = document.getElementById("root");
@@ -14,7 +16,15 @@ function CatalogBootstrap() {
   async function load() {
     setFailed(false);
     try {
-      await Promise.all([refreshCatalog(), loadRuntime()]);
+      await Promise.all([
+        refreshCatalog(),
+        loadRuntime(),
+        // Fetch the initial checkout module alongside the catalogue/runtime,
+        // rather than starting another network wait after mounting the shell.
+        window.location.pathname === "/commande"
+          ? import("./pages/Checkout")
+          : Promise.resolve(),
+      ]);
       setReady(true);
     } catch {
       setFailed(true);
@@ -25,6 +35,8 @@ function CatalogBootstrap() {
   }, []);
   return ready ? (
     <App />
+  ) : !failed ? (
+    <PageLoading fullscreen />
   ) : (
     <main className="page-pad" style={{ paddingTop: 60 }}>
       <p role={failed ? "alert" : "status"}>
@@ -40,4 +52,6 @@ function CatalogBootstrap() {
     </main>
   );
 }
+const disposeRoundDots = installRoundDots(document.body);
+import.meta.hot?.dispose(disposeRoundDots);
 createRoot(root).render(<CatalogBootstrap />);

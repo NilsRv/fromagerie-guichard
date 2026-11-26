@@ -57,11 +57,23 @@
 .meal-extra + .meal-extra {
   border-top: 1px dotted var(--line);
 }
-.meal-extra:hover {
-  background: rgb(81 58 49 / 2%);
+@media (hover: hover) and (pointer: fine) {
+  .meal-extra:not(:has(input:disabled)):hover {
+    background: rgb(81 58 49 / 2%);
+  }
+  .meal-extra[data-selected]:hover {
+    background: rgb(81 58 49 / 5%);
+  }
 }
 .meal-extra[data-selected] {
-  background: #e7e2d5;
+  background: rgb(81 58 49 / 4%);
+}
+.meal-extra:has(input:disabled) {
+  cursor: not-allowed;
+  color: var(--muted);
+}
+.meal-extra:has(input:disabled) .meal-extra-control {
+  opacity: 0.45;
 }
 .meal-extra-control {
   position: relative;
@@ -80,13 +92,15 @@
   border-radius: 0;
   background: transparent;
   cursor: pointer;
-  transition:
-    border-color 160ms ease,
-    background-color 160ms ease;
+  transition: background-color 140ms ease;
 }
 .meal-extra-control input:checked {
+  border-style: solid;
   border-color: var(--ink);
   background: var(--ink);
+}
+.meal-extra-control input:disabled {
+  cursor: not-allowed;
 }
 .meal-extra-control input:focus-visible {
   outline: 2px dotted var(--ink);
@@ -97,14 +111,10 @@
   color: var(--cream);
   pointer-events: none;
   opacity: 0;
-  transform: translateY(1px);
-  transition:
-    opacity 120ms ease,
-    transform 120ms ease;
+  transition: opacity 140ms ease;
 }
 .meal-extra-control input:checked + svg {
   opacity: 1;
-  transform: translateY(0);
 }
 .meal-extra-copy {
   display: grid;
@@ -231,8 +241,8 @@
   align-items: center;
   justify-content: center;
   gap: 5px;
-  border: 1px dotted #bfb3a4;
-  padding: 6px 9px;
+  border: var(--dot-border);
+  padding: 5px 8px;
   min-height: 34px;
   font: 400 15px/1.3 var(--serif);
   color: var(--muted);
@@ -243,8 +253,8 @@
 }
 .meal-suggestions button:hover:not(:disabled),
 .meal-suggestions button:focus-visible {
-  border-color: var(--ink);
-  background: #e7e2d5;
+  border-color: #a49687;
+  background: rgb(81 58 49 / 3%);
   color: var(--ink);
 }
 .meal-suggestions button:disabled {
@@ -306,6 +316,9 @@
   .meal-suggestions button {
     transition: none;
   }
+}
+.meal-price-note[data-inactive] {
+  visibility: hidden;
 }
 .meal-price-note {
   font-size: 12px;
@@ -393,8 +406,8 @@
   cursor: default;
 }
 .raclette-counter button:focus-visible {
-  outline: 2px dotted var(--ink);
-  outline-offset: 3px;
+  outline: none;
+  background: #ddd5c7;
 }
 .raclette-counter input {
   appearance: textfield;
@@ -459,6 +472,12 @@
   }
 }
 @media (pointer: coarse) {
+  .meal-comment-editor textarea {
+    font-size: 16px;
+  }
+  .meal-suggestions button {
+    min-height: 44px;
+  }
   .raclette-counter button {
     width: 44px;
     height: 44px;

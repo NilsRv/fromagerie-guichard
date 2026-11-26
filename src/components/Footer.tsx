@@ -1,8 +1,10 @@
 import { navigationLinks } from "../../shared/routes";
 import { memo, useEffect, useRef } from "react";
+import { Instagram, Mail } from "lucide-react";
 import { Link } from "./ui";
 import { Wordmark } from "./Wordmark";
 import { googleUrl } from "../../shared/catalog";
+import { instagramUrl, shopEmail } from "../../shared/contact";
 function Footer() {
   const footer = useRef<HTMLElement>(null);
   useEffect(() => {
@@ -52,33 +54,52 @@ function Footer() {
           <Wordmark />
         </Link>
         <div className="footer-columns">
-          <nav className="footer-column" aria-label="Les produits">
-            {navigationLinks.slice(0, 4).map(([to, label]) => (
+          <nav
+            className="footer-column footer-navigation"
+            aria-label="Découvrir la fromagerie"
+          >
+            {navigationLinks.map(([to, label]) => (
               <Link key={to} to={to}>
-                {label}
-              </Link>
-            ))}
-          </nav>
-          <nav className="footer-column" aria-label="La fromagerie">
-            {navigationLinks.slice(4).map(([to, label]) => (
-              <Link key={to} to={to}>
-                {label}
+                <span className="footer-link-label">{label}</span>
               </Link>
             ))}
           </nav>
           <address className="footer-column footer-address">
             <a href={googleUrl} target="_blank" rel="noreferrer">
-              18 rue Guichard
-              <br />
-              94230 Cachan
+              <span className="footer-link-label">
+                18 rue Guichard
+                <br />
+                94230 Cachan
+              </span>
             </a>
-            <a href="tel:+33146642610">01 46 64 26 10</a>
+            <a href="tel:+33146642610">
+              <span className="footer-link-label">01 46 64 26 10</span>
+            </a>
           </address>
+          <div className="footer-column footer-contact">
+            <a className="footer-email" href={`mailto:${shopEmail}`}>
+              <Mail size={16} strokeWidth={1.5} aria-hidden="true" />
+              <span className="footer-link-label">Contactez-nous</span>
+            </a>
+            <a
+              className="footer-instagram"
+              href={instagramUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              <Instagram size={16} strokeWidth={1.5} aria-hidden="true" />
+              <span className="footer-link-label">Instagram</span>
+            </a>
+          </div>
         </div>
       </div>
       <div className="footer-bottom">
         <span>© {new Date().getFullYear()} Fromagerie Guichard</span>
-        <Link to="/informations">Informations & confidentialité</Link>
+        <Link to="/informations">
+          <span className="footer-link-label">
+            Informations & confidentialité
+          </span>
+        </Link>
       </div>
     </footer>
   );

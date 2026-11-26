@@ -66,7 +66,7 @@ export function OrderSummary({
             onClick={onEdit}
             disabled={disabled}
           >
-            Modifier
+            <span>Modifier</span>
           </button>
         )}
       </div>
@@ -103,7 +103,12 @@ export function OrderSummary({
           return (
             <article className="order-item" key={cartLineKey(line)}>
               <div className="order-item-photo">
-                <Photo name={product?.image ?? ""} alt="" loading="eager" />
+                <Photo
+                  name={product?.image ?? ""}
+                  alt=""
+                  sizes="(max-width: 750px) 48px, 64px"
+                  loading="eager"
+                />
                 <span aria-label={`Quantité : ${line.quantity}`}>
                   {line.quantity}
                 </span>

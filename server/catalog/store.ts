@@ -99,6 +99,101 @@ function parseProduct(id: string, raw: unknown): Product {
     return fail(
       "Choisissez une photo de la bibliothèque ou importez une image.",
     );
+  if (raw.photos !== undefined) {
+    if (
+      !Array.isArray(raw.photos) ||
+      raw.photos.length < 1 ||
+      raw.photos.length > 5
+    )
+      return fail("Choisissez entre 1 et 5 photos.");
+    product.photos = raw.photos.map((value) => string(value, 150, true));
+    if (
+      new Set(product.photos).size !== product.photos.length ||
+      product.photos.some(
+        (image) =>
+          !catalogImageNames.includes(image) &&
+          !uploadedImagePattern.test(image),
+      )
+    )
+      return fail("Photographie invalide ou en double.");
+    product.image = product.photos[0];
+  }
+  if (id === "plateau") {
+    for (const key of ["optionLabels", "optionDescriptions"] as const) {
+      if (raw[key] !== undefined && !isRecord(raw[key]))
+        return fail("Format invalide.");
+      const values = isRecord(raw[key]) ? raw[key] : {};
+      product[key] = Object.fromEntries(
+        options.map((option) => [
+          option,
+          string(
+            values[option] ?? (key === "optionLabels" ? option : ""),
+            key === "optionLabels" ? 60 : 500,
+            key === "optionLabels",
+          ),
+        ]),
+      );
+    }
+    if (new Set(Object.values(product.optionLabels!)).size !== options.length)
+      return fail("Les noms de format doivent être distincts.");
+    if (raw.plateauTypes !== undefined) {
+      if (
+        !Array.isArray(raw.plateauTypes) ||
+        !raw.plateauTypes.length ||
+        raw.plateauTypes.length > 10
+      )
+        return fail("Prévoyez entre 1 et 10 types de plateau.");
+      product.plateauTypes = raw.plateauTypes.map((value) => {
+        if (
+          !isRecord(value) ||
+          ["accompaniments", "available", "visible"].some(
+            (key) => typeof value[key] !== "boolean",
+          ) ||
+          !Array.isArray(value.extraIds) ||
+          value.extraIds.some((id) => typeof id !== "string")
+        )
+          return fail("Type de plateau invalide.");
+        return {
+          id: slug(value.id),
+          name: string(value.name, 80, true),
+          description: string(value.description, 500),
+          accompaniments: value.accompaniments as boolean,
+          extraIds: [...new Set(value.extraIds as string[])],
+          available: value.available as boolean,
+          visible: value.visible as boolean,
+          priceAdjustment: cents(value.priceAdjustment) / 100,
+        };
+      });
+      if (
+        new Set(product.plateauTypes.map((type) => type.id)).size !==
+          product.plateauTypes.length ||
+        new Set(
+          product.plateauTypes.map((type) =>
+            type.name.toLocaleLowerCase("fr-FR"),
+          ),
+        ).size !== product.plateauTypes.length
+      )
+        return fail("Les types de plateau doivent être distincts.");
+    }
+    if (raw.noteSuggestions !== undefined) {
+      if (!Array.isArray(raw.noteSuggestions) || raw.noteSuggestions.length > 8)
+        return fail("Prévoyez jusqu’à 8 idées de précisions.");
+      product.noteSuggestions = raw.noteSuggestions.map((value) =>
+        string(value, 100, true),
+      );
+      if (
+        new Set(product.noteSuggestions).size !== product.noteSuggestions.length
+      )
+        return fail("Les idées de précisions doivent être distinctes.");
+    }
+  }
+  if (
+    raw.hiddenOptions !== undefined &&
+    (!Array.isArray(raw.hiddenOptions) ||
+      raw.hiddenOptions.some((value) => !options.includes(String(value))))
+  )
+    return fail("Affichage du format invalide.");
+  product.hiddenOptions = [...new Set((raw.hiddenOptions ?? []) as string[])];
   const unavailable = raw.unavailableOptions ?? [];
   if (
     !Array.isArray(unavailable) ||
@@ -132,6 +227,18 @@ function parseProduct(id: string, raw: unknown): Product {
     product.peopleOptions = [...new Set(raw.peopleOptions as number[])].sort(
       (a, b) => a - b,
     );
+    if (
+      raw.hiddenPeopleOptions !== undefined &&
+      (!Array.isArray(raw.hiddenPeopleOptions) ||
+        raw.hiddenPeopleOptions.some(
+          (count) =>
+            !Number.isInteger(count) || !product.peopleOptions!.includes(count),
+        ))
+    )
+      return fail("Affichage du nombre de personnes invalide.");
+    product.hiddenPeopleOptions = [
+      ...new Set((raw.hiddenPeopleOptions ?? []) as number[]),
+    ];
     const matrix = isRecord(raw.pricesByPeople) ? raw.pricesByPeople : {};
     product.pricesByPeople = Object.fromEntries(
       options.map((option) => {
@@ -407,6 +514,7 @@ export function createCatalogService(db: Database) {
             );
           if (
             existing &&
+            !["plateau", "raclette", "fondue"].includes(id) &&
             (existing.options.some(
               (option) => !product.options.includes(option),
             ) ||
@@ -419,17 +527,32 @@ export function createCatalogService(db: Database) {
               "Conservez les formats existants : désactivez ceux qui ne sont plus proposés.",
             );
           if (
-            uploadedImagePattern.test(product.image) &&
-            !(
-              await tx
-                .select({ digest: catalogImages.digest })
-                .from(catalogImages)
-                .where(
-                  eq(catalogImages.digest, product.image.split("/").at(-1)!),
-                )
-            ).length
+            product.plateauTypes?.some((type) =>
+              type.extraIds.some(
+                (id) =>
+                  !snapshot.extras.some(
+                    (extra) =>
+                      extra.id === id &&
+                      extra.compatibleProducts.includes("plateau"),
+                  ),
+              ),
+            )
           )
-            return fail("Cette photo importée n’est pas disponible.");
+            return fail(
+              "Choisissez des accompagnements compatibles avec les plateaux.",
+            );
+          for (const image of product.photos ?? [product.image]) {
+            if (
+              uploadedImagePattern.test(image) &&
+              !(
+                await tx
+                  .select({ digest: catalogImages.digest })
+                  .from(catalogImages)
+                  .where(eq(catalogImages.digest, image.split("/").at(-1)!))
+              ).length
+            )
+              return fail("Cette photo importée n’est pas disponible.");
+          }
           await writeProduct(tx, product, snapshot.products.length);
         } else {
           if (

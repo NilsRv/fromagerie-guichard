@@ -13,3 +13,18 @@ export function launchBrowser(engine = "chromium") {
     ...(chrome ? { executablePath: chrome } : {}),
   });
 }
+
+export async function openAdminTab(page, name) {
+  await page
+    .getByRole("navigation", { name: "Gestion boutique", includeHidden: true })
+    .waitFor({ state: "attached" });
+  const toggle = page.getByRole("button", {
+    name: "Ouvrir le menu",
+    exact: true,
+  });
+  if (await toggle.isVisible()) await toggle.click();
+  await page
+    .getByRole("navigation", { name: "Gestion boutique" })
+    .getByRole("button", { name, exact: true })
+    .click();
+}

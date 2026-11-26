@@ -1,3 +1,4 @@
+import { AdminNavigationProvider } from "./components/admin/AdminNavigation";
 import type {
   CartLine,
   CartEntry,
@@ -26,12 +27,14 @@ import { useShopNavigation } from "./hooks/useShopNavigation";
 import { usePageMetadata } from "./hooks/usePageMetadata";
 import { useCart } from "./hooks/useCart";
 import { Header } from "./components/Header";
+import { PageLoading } from "./components/PageLoading";
 import Footer from "./components/Footer";
 import Home from "./pages/Home";
 import { Cart } from "./components/Cart";
 import { CartToast } from "./components/CartToast";
 import { DottedLink, NavigationProvider } from "./components/ui";
-import { Catalog, About, Contact, Info } from "./pages/Pages";
+import { Catalog, Info } from "./pages/Pages";
+import { Maison } from "./pages/Maison";
 import { SeasonalPage } from "./pages/Seasonal";
 import { PlateauPage } from "./pages/Plateau";
 import { ProductPage } from "./pages/Commerce";
@@ -120,127 +123,111 @@ export default function App() {
   const seasonalProduct = getProduct(seasonalProducts[path]);
   return (
     <NavigationProvider navigate={navigate}>
-      <a className="skip-link" href="#main">
-        Aller au contenu
-      </a>
-      <Header
-        path={path}
-        count={cart.reduce((a, c) => a + c.quantity, 0)}
-        onCart={openCart}
-      />
-      {getCatalogError() && (
-        <p className="page-pad" role="alert">
-          {getCatalogError()}{" "}
-          <button
-            type="button"
-            className="text-link"
-            onClick={() => void refreshCatalog().catch(() => {})}
-          >
-            Actualiser
-          </button>
-        </p>
-      )}
-      <main id="main" key={path} tabIndex={-1}>
-        {path === "/" ? (
-          <Home />
-        ) : path === "/plateaux" ? (
-          <PlateauPage cart={cart} onAdd={add} onAddMany={addMany} />
-        ) : seasonalProduct ? (
-          <SeasonalPage
-            key={path}
-            product={seasonalProduct}
-            cart={cart}
-            onAdd={add}
-            onAddMany={addMany}
-          />
-        ) : selectedProduct ? (
-          <ProductPage
-            key={selectedProduct.id}
-            product={selectedProduct}
-            cart={cart}
-            onAdd={add}
-            onAddMany={addMany}
-          />
-        ) : collectionPaths.has(path) ? (
-          <Catalog
-            key={type}
-            type={type}
-            cart={cart}
-            onAdd={add}
-            onCart={openCart}
-          />
-        ) : path === "/a-propos" ? (
-          <About />
-        ) : path === "/contact" ? (
-          <Contact />
-        ) : path === "/informations" ? (
-          <Info />
-        ) : path === "/commande" ? (
-          <Suspense
-            fallback={
-              <p className="page-pad" role="status">
-                Chargement de votre commande…
-              </p>
-            }
-          >
-            <CheckoutPage
-              cart={cart}
-              setCart={setCart}
-              draft={checkoutDraft}
-              onDraftChange={setCheckoutDraft}
-              onCart={openCart}
-            />
-          </Suspense>
-        ) : path === "/votre-choix" ? (
-          <Suspense
-            fallback={
-              <p className="page-pad" role="status">
-                Chargement…
-              </p>
-            }
-          >
-            <ShortageChoice />
-          </Suspense>
-        ) : path === "/gestion" ? (
-          <Suspense
-            fallback={
-              <p className="page-pad" role="status">
-                Chargement…
-              </p>
-            }
-          >
-            <Admin />
-          </Suspense>
-        ) : (
-          <section className="not-found page-pad">
-            <span className="section-index">404 · PAGE INTROUVABLE</span>
-            <h1>
-              On se retrouve
-              <br />
-              au <em>comptoir ?</em>
-            </h1>
-            <p>Cette page n’existe pas ou a changé d’adresse.</p>
-            <DottedLink to="/">Retour à l’accueil</DottedLink>
-          </section>
-        )}
-      </main>
-      <Footer />
-      {cartNotice?.path === path && !cartOpen && (
-        <CartToast
-          key={cartNotice.id}
-          items={cartNotice.items}
-          onDismiss={dismissNotice}
+      <AdminNavigationProvider>
+        <a className="skip-link" href="#main">
+          Aller au contenu
+        </a>
+        <Header
+          path={path}
+          count={cart.reduce((a, c) => a + c.quantity, 0)}
           onCart={openCart}
         />
-      )}
-      {cartOpen && (
-        <Cart
-          cart={cart}
-          setCart={setCart}
-          onClose={closeCart}
-          recentItems={recentItems}
-        />
-      )}
+        {getCatalogError() && (
+          <p className="page-pad" role="alert">
+            {getCatalogError()}{" "}
+            <button
+              type="button"
+              className="text-link"
+              onClick={() => void refreshCatalog().catch(() => {})}
+            >
+              Actualiser
+            </button>
+          </p>
+        )}
+        <main id="main" key={path} tabIndex={-1}>
+          {path === "/" ? (
+            <Home />
+          ) : path === "/plateaux" ? (
+            <PlateauPage cart={cart} onAdd={add} onAddMany={addMany} />
+          ) : seasonalProduct ? (
+            <SeasonalPage
+              key={path}
+              product={seasonalProduct}
+              cart={cart}
+              onAdd={add}
+              onAddMany={addMany}
+            />
+          ) : selectedProduct ? (
+            <ProductPage
+              key={selectedProduct.id}
+              product={selectedProduct}
+              cart={cart}
+              onAdd={add}
+              onAddMany={addMany}
+            />
+          ) : collectionPaths.has(path) ? (
+            <Catalog
+              key={type}
+              type={type}
+              cart={cart}
+              onAdd={add}
+              onCart={openCart}
+            />
+          ) : path === "/la-maison" ? (
+            <Maison />
+          ) : path === "/informations" ? (
+            <Info />
+          ) : path === "/commande" ? (
+            <Suspense
+              fallback={<PageLoading label="Chargement de votre commande…" />}
+            >
+              <CheckoutPage
+                cart={cart}
+                setCart={setCart}
+                draft={checkoutDraft}
+                onDraftChange={setCheckoutDraft}
+                onCart={openCart}
+              />
+            </Suspense>
+          ) : path === "/votre-choix" ? (
+            <Suspense fallback={<PageLoading />}>
+              <ShortageChoice />
+            </Suspense>
+          ) : path === "/gestion" ? (
+            <Suspense fallback={<PageLoading />}>
+              <Admin />
+            </Suspense>
+          ) : (
+            <section className="not-found page-pad">
+              <span className="section-index">404 · PAGE INTROUVABLE</span>
+              <h1>
+                On se retrouve
+                <br />
+                au <em>comptoir ?</em>
+              </h1>
+              <p>Cette page n’existe pas ou a changé d’adresse.</p>
+              <DottedLink to="/">Retour à l’accueil</DottedLink>
+            </section>
+          )}
+        </main>
+        <Footer />
+        {cartNotice?.path === path && !cartOpen && (
+          <CartToast
+            key={cartNotice.id}
+            items={cartNotice.items}
+            onDismiss={dismissNotice}
+            onCart={openCart}
+          />
+        )}
+        {cartOpen && (
+          <Cart
+            cart={cart}
+            setCart={setCart}
+            onClose={closeCart}
+            recentItems={recentItems}
+          />
+        )}
+      </AdminNavigationProvider>
     </NavigationProvider>
   );
 }

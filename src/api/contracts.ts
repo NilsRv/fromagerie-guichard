@@ -34,6 +34,19 @@ export function responseMessage(value: unknown, fallback: string) {
     : fallback;
 }
 
+function isPlateauType(value: unknown) {
+  return (
+    isRecord(value) &&
+    ["id", "name", "description"].every(
+      (key) => typeof value[key] === "string",
+    ) &&
+    ["accompaniments", "available", "visible"].every(
+      (key) => typeof value[key] === "boolean",
+    ) &&
+    strings(value.extraIds) &&
+    money(value.priceAdjustment)
+  );
+}
 function isProduct(value: unknown): value is Product {
   return (
     isRecord(value) &&
@@ -49,6 +62,10 @@ function isProduct(value: unknown): value is Product {
       optional(value[key], (v) => typeof v === "string"),
     ) &&
     optional(value.unavailableOptions, strings) &&
+    optional(
+      value.hiddenPeopleOptions,
+      (v) => Array.isArray(v) && v.every(integer),
+    ) &&
     optional(
       value.unavailablePeople,
       (v) =>
@@ -67,7 +84,19 @@ function isProduct(value: unknown): value is Product {
       (v) => Array.isArray(v) && v.every(integer),
     ) &&
     optional(value.compositions, stringMap) &&
-    optional(value.weightLabels, stringMap)
+    optional(value.weightLabels, stringMap) &&
+    optional(
+      value.photos,
+      (v) => strings(v) && v.length >= 1 && v.length <= 5,
+    ) &&
+    optional(
+      value.plateauTypes,
+      (v) => Array.isArray(v) && v.length > 0 && v.every(isPlateauType),
+    ) &&
+    optional(value.optionLabels, stringMap) &&
+    optional(value.optionDescriptions, stringMap) &&
+    optional(value.hiddenOptions, strings) &&
+    optional(value.noteSuggestions, strings)
   );
 }
 function isExtra(value: unknown): value is Accompaniment {
@@ -115,10 +144,13 @@ function isCustomization(value: unknown): value is Customization {
     typeof value.comment === "string" &&
     optional(
       value.occasion,
-      (v) => v === "fin-de-repas" || v === "dinatoire",
+      (v) => typeof v === "string" && v.length > 0 && v.length <= 60,
     ) &&
     ["portions", "people", "portionGrams"].every((key) =>
       optional(value[key], integer),
+    ) &&
+    ["occasionLabel", "occasionDescription", "formatLabel"].every((key) =>
+      optional(value[key], (v) => typeof v === "string"),
     ) &&
     optional(value.extraLabels, strings)
   );

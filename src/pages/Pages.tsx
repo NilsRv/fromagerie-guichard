@@ -3,8 +3,8 @@ import type { AddToCart } from "../types";
 import { useState } from "react";
 import { ProductList } from "./Commerce";
 import { MapPin } from "lucide-react";
-import { products, googleUrl } from "../../shared/catalog";
-import { Link, Photo, DottedLink } from "../components/ui";
+import { products } from "../../shared/catalog";
+import { Link } from "../components/ui";
 const collections: Record<string, { label: string }> = {
   "autres-produits": {
     label: "L’épicerie",
@@ -88,159 +88,6 @@ export function Catalog({
     </div>
   );
 }
-export function VisitCallout() {
-  return (
-    <section className="visit-callout page-pad">
-      <span className="section-index">on en parle au comptoir ?</span>
-      <h2>
-        Le goût se choisit aussi
-        <br />
-        <em>en discutant</em>
-      </h2>
-      <DottedLink to="/contact">Passer nous voir</DottedLink>
-      <a className="quiet-phone" href="tel:+33146642610">
-        01 46 64 26 10
-      </a>
-    </section>
-  );
-}
-export function About() {
-  return (
-    <div className="house-page">
-      <section className="house-intro page-pad">
-        <h1>
-          la <em>maison</em>
-        </h1>
-      </section>
-      <div className="house-gallery page-pad">
-        <figure>
-          <Photo
-            name="employe.webp"
-            alt="Le fromager au travail derrière son comptoir"
-            priority
-          />
-        </figure>
-        <figure>
-          <Photo
-            name="boutique-interieur.webp"
-            alt="Les fromages et l’intérieur de la boutique Guichard"
-            priority
-          />
-        </figure>
-      </div>
-      <section className="house-story page-pad">
-        <span className="section-index">une fromagerie de quartier</span>
-        <div>
-          <h2>
-            On prend le temps
-            <br />
-            de <em>bien choisir</em>
-          </h2>
-          <div className="house-story-copy">
-            <p>
-              Un morceau pour ce soir, un plateau pour dimanche. Au comptoir, on
-              commence par vos envies.
-            </p>
-            <p>
-              Vous aimez les pâtes crémeuses ? Les chèvres plus affinés ? On
-              regarde ensemble ce qui vous plairait, parmi les fromages du
-              moment.
-            </p>
-            <p>Et si vous hésitez, la conversation fait le reste.</p>
-          </div>
-          <DottedLink to="/raclettes">Découvrir les raclettes</DottedLink>
-        </div>
-      </section>
-      <section className="house-diptych page-pad">
-        <Photo
-          name="comptoir7.webp"
-          alt="Des chèvres de différentes formes et affinages au comptoir"
-        />
-        <div>
-          <span className="section-index">les petits plaisirs</span>
-          <h2>
-            Un bon fromage.
-            <br />
-            Une bonne <em>compagnie</em>
-          </h2>
-          <p>
-            Une sélection à partager, une pâte de coing pour l’accompagner. Il
-            n’en faut parfois pas plus.
-          </p>
-          <DottedLink to="/plateaux">Trouver son plateau</DottedLink>
-        </div>
-      </section>
-      <VisitCallout />
-    </div>
-  );
-}
-export function Contact() {
-  return (
-    <div className="visit-page">
-      <section
-        className="visit-layout page-pad"
-        aria-label="Adresse et contact"
-      >
-        <figure className="visit-photo">
-          <Photo
-            name="devanture.webp"
-            alt="La devanture de la Fromagerie Guichard au 18 rue Guichard à Cachan"
-            priority
-          />
-        </figure>
-        <div className="visit-details">
-          <h1>
-            nous <em>trouver</em>
-          </h1>
-          <address>
-            18 rue Guichard
-            <br />
-            <span>94230 Cachan</span>
-          </address>
-          <DottedLink to={googleUrl} target="_blank" rel="noreferrer">
-            Ouvrir l’itinéraire
-          </DottedLink>
-          <div className="visit-detail-row">
-            <span>Un appel</span>
-            <a href="tel:+33146642610">01 46 64 26 10</a>
-          </div>
-          <div className="visit-detail-row visit-hours">
-            <span>Les horaires</span>
-            <div>
-              <p>Consultez les horaires à jour avant de passer.</p>
-              <a href={googleUrl} target="_blank" rel="noreferrer">
-                Voir sur Google
-              </a>
-            </div>
-          </div>
-          <p className="visit-small-note">
-            Pour une demande particulière ou un retrait, appelez-nous
-            directement.
-          </p>
-        </div>
-      </section>
-      <section className="visit-pickup page-pad">
-        <div>
-          <span className="section-index">votre retrait en boutique</span>
-          <h2>
-            Choisir ici.
-            <br />
-            <em>Se retrouver là-bas</em>
-          </h2>
-        </div>
-        <div>
-          <p>
-            Faites votre sélection en ligne jusqu’à trois semaines avant votre
-            passage. Prévoyez une demi-journée complète de préparation. Nous
-            vous appelons pour convenir des produits, du prix et du créneau.
-          </p>
-          <p>Vous réglez en boutique, au moment du retrait.</p>
-          <DottedLink to="/plateaux">Préparer ma sélection</DottedLink>
-        </div>
-      </section>
-    </div>
-  );
-}
 export function Info() {
   return (
     <div className="information-page page-pad">
@@ -280,8 +127,13 @@ export function Info() {
             <h2>Vos données</h2>
             <p>
               Votre panier reste dans le stockage local de votre navigateur.
-              Vous pouvez l’effacer avec « Vider le panier ». Aucun outil
+              Vous pouvez en retirer les articles depuis le panier. Aucun outil
               publicitaire ni outil de mesure d’audience n’est utilisé.
+            </p>
+            <p>
+              Les avis Google sont affichés via Trustindex. Le widget et ses
+              images sont chargés depuis des services externes lorsque vous
+              approchez de la section des avis.
             </p>
             <p>
               Lorsque vous envoyez une demande, votre nom, adresse e-mail,

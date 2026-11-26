@@ -1,3 +1,5 @@
+import { ExtraPriceNote } from "./ExtraPriceNote";
+import { visibleOptions } from "../../shared/plateau";
 import type { FormEvent } from "react";
 import type { Customization } from "../../shared/domain/types";
 import type { PurchaseProps } from "../types";
@@ -6,10 +8,7 @@ import { useState } from "react";
 import { Minus, Plus } from "lucide-react";
 import { formatPrice, productAvailable } from "../../shared/catalog";
 import { addCartItems } from "../../shared/domain/cart";
-import {
-  selectionTotal,
-  hasUnpricedExtra,
-} from "../../shared/domain/customization";
+import { selectionTotal } from "../../shared/domain/customization";
 import { MealPreferences } from "./MealPreferences";
 import { MealHelp } from "./MealHelp";
 import { PurchaseActions } from "./PurchaseActions";
@@ -26,7 +25,8 @@ export function RaclettePurchaseForm({
     extras: [],
     comment: "",
   });
-  const selected = product.options.filter((option) => portions[option] > 0);
+  const options = visibleOptions(product);
+  const selected = options.filter((option) => portions[option] > 0);
   const entries = selected.map((option, index) => ({
     product,
     option,
@@ -81,7 +81,7 @@ export function RaclettePurchaseForm({
           </MealHelp>
         </legend>
         <div className="raclette-varieties-list">
-          {product.options.map((option) => (
+          {options.map((option) => (
             <div
               className="raclette-variety"
               key={option}
@@ -98,7 +98,7 @@ export function RaclettePurchaseForm({
                 <button
                   type="button"
                   aria-label={`Retirer une portion de ${option}`}
-                  disabled={portions[option] === 0}
+                  disabled={!portions[option]}
                   onClick={() => setCount(option, portions[option] - 1)}
                 >
                   <Minus size={16} />
@@ -111,7 +111,7 @@ export function RaclettePurchaseForm({
                   max={MAX_PORTIONS}
                   step={1}
                   aria-label={`Portions de ${option}`}
-                  value={portions[option]}
+                  value={portions[option] ?? 0}
                   onChange={(e) =>
                     setCount(option, Math.floor(Number(e.target.value)) || 0)
                   }
@@ -123,7 +123,7 @@ export function RaclettePurchaseForm({
                     portions[option] === MAX_PORTIONS ||
                     !productAvailable(product, option)
                   }
-                  onClick={() => setCount(option, portions[option] + 1)}
+                  onClick={() => setCount(option, (portions[option] ?? 0) + 1)}
                 >
                   <Plus size={16} />
                 </button>
@@ -146,11 +146,7 @@ export function RaclettePurchaseForm({
               : "0 portion · 0 g"}
           </p>
         </div>
-        {hasUnpricedExtra({ customization: preferences }) && (
-          <p className="meal-price-note">
-            Supplément charcuterie en plus, à confirmer par la boutique.
-          </p>
-        )}
+        <ExtraPriceNote product={product} customization={preferences} />
         {entries.length > 0 && !canAdd && (
           <p className="meal-price-note" role="status">
             Ajustez votre sélection : une variété est indisponible ou la limite

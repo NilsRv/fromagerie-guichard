@@ -85,12 +85,23 @@ try {
       .getByRole("button", { name: "Ouvrir la boutique", exact: true })
       .click();
     await page
-      .getByRole("button", { name: "Actualiser", exact: true })
+      .getByRole("heading", { name: "commandes", exact: true })
       .waitFor();
     await page.reload();
     await page
-      .getByRole("button", { name: "Actualiser", exact: true })
+      .getByRole("heading", { name: "commandes", exact: true })
       .waitFor();
+    const account = page.getByRole("button", { name: email, exact: true });
+    assert.equal(
+      await page
+        .getByRole("button", { name: "Déconnexion", exact: true })
+        .count(),
+      0,
+    );
+    await account.click();
+    await page.keyboard.press("Escape");
+    assert.equal(await account.getAttribute("aria-expanded"), "false");
+    await account.click();
     await page
       .getByRole("button", { name: "Déconnexion", exact: true })
       .click();
@@ -104,7 +115,7 @@ try {
       .getByRole("button", { name: "Vérifier le code", exact: true })
       .click();
     await page
-      .getByRole("button", { name: "Actualiser", exact: true })
+      .getByRole("heading", { name: "commandes", exact: true })
       .waitFor();
     assert.equal(
       await page.evaluate(
@@ -113,6 +124,7 @@ try {
       false,
     );
     assert.deepEqual(errors, []);
+    await account.click();
     await page
       .getByRole("button", { name: "Déconnexion", exact: true })
       .click();

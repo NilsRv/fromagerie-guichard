@@ -1,3 +1,5 @@
+import { useAdminWindowRefresh } from "./AdminWorkspace";
+import { AdminSectionHeader, AdminSearch, AdminNotice } from "./AdminWorkspace";
 import { useEffect, useRef, useState } from "react";
 interface Delivery {
   id: string;
@@ -39,6 +41,8 @@ export function EmailNotifications({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const [query, setQuery] = useState("");
+  const [filter, setFilter] = useState("all");
   const active = useRef(false);
   const controller = useRef<AbortController | null>(null);
   async function request(path = "", method = "GET") {
@@ -86,6 +90,9 @@ export function EmailNotifications({
       controller.current?.abort();
     };
   }, []);
+  useAdminWindowRefresh(() => {
+    void load();
+  });
   async function retry(id: string) {
     if (active.current) return;
     active.current = true;
@@ -105,37 +112,68 @@ export function EmailNotifications({
       setBusy(false);
     }
   }
+  const shown =
+    report?.items.filter(
+      (item) =>
+        (filter === "all" ||
+          (filter === "pending" &&
+            ["queued", "processing"].includes(item.state)) ||
+          (filter === "review" && ["failed", "unknown"].includes(item.state)) ||
+          (filter === "sent" && item.state === "submitted")) &&
+        `${item.reference} ${item.recipient ?? ""} ${events[item.event] ?? item.event}`
+          .toLocaleLowerCase("fr-FR")
+          .includes(query.trim().toLocaleLowerCase("fr-FR")),
+    ) ?? [];
   return (
     <section
       className="admin-emails"
       aria-labelledby="admin-emails-heading"
       aria-busy={busy}
     >
-      <div className="admin-pickup-heading">
-        <div>
-          <h2 id="admin-emails-heading">vos notifications</h2>
-          <p>
-            {report?.mode === "disabled"
-              ? "Envois désactivés. Les notifications restent enregistrées."
-              : report?.mode === "sandbox"
-                ? "Mode test : tous les envois sont redirigés vers l’adresse de test."
-                : "Suivi des notifications de commande."}
-          </p>
-        </div>
-        <button
-          className="text-link"
-          type="button"
-          disabled={busy}
-          onClick={() => {
-            setNotice("");
-            void load();
-          }}
-        >
-          Actualiser les notifications
-        </button>
-      </div>
+      <AdminSectionHeader
+        title="vos notifications"
+        id="admin-emails-heading"
+        help="« Transmis à Brevo » ne confirme pas la remise dans la boîte mail. Un envoi incertain nécessite une vérification dans les journaux Brevo avant toute relance. Les 100 dernières notifications sont affichées."
+      />
+      {!report && busy && <p role="status">Chargement des notifications…</p>}
       {report && (
         <>
+          {report.mode !== "live" && (
+            <p className="admin-workspace-mode">
+              {report.mode === "disabled"
+                ? "Envois désactivés. Les notifications restent enregistrées."
+                : report.mode === "sandbox"
+                  ? "Mode test : tous les envois sont redirigés vers l’adresse de test."
+                  : "Suivi des notifications de commande."}
+            </p>
+          )}
+          <div
+            className="admin-workspace-filters"
+            role="group"
+            aria-label="Filtrer les notifications"
+          >
+            {[
+              ["all", "toutes"],
+              ["pending", "en attente"],
+              ["sent", "transmises"],
+              ["review", "à vérifier"],
+            ].map(([value, label]) => (
+              <button
+                type="button"
+                key={value}
+                aria-pressed={filter === value}
+                onClick={() => setFilter(value)}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+          <AdminSearch
+            label="Rechercher une notification"
+            placeholder="Référence, destinataire ou notification"
+            value={query}
+            onChange={setQuery}
+          />
           <div className="admin-email-counts">
             <p>
               <strong>
@@ -153,9 +191,9 @@ export function EmailNotifications({
               à vérifier
             </p>
           </div>
-          {report.items.length ? (
+          {shown.length ? (
             <ul className="admin-email-list">
-              {report.items.map((item) => (
+              {shown.map((item) => (
                 <li key={item.id} data-email-state={item.state}>
                   <div>
                     <h3>{events[item.event] ?? item.event}</h3>
@@ -188,17 +226,29 @@ export function EmailNotifications({
               ))}
             </ul>
           ) : (
-            <p>Aucune notification pour le moment.</p>
+            <p className="admin-workspace-empty">
+              {report.items.length
+                ? "Aucune notification ne correspond à votre recherche."
+                : "Aucune notification pour le moment."}
+            </p>
           )}
-          <p className="admin-email-explanation">
-            « Transmis à Brevo » ne confirme pas la remise dans la boîte mail.
-            Un envoi incertain nécessite une vérification dans les journaux
-            Brevo avant toute relance. Les 100 dernières notifications sont
-            affichées.
-          </p>
         </>
       )}
-      {notice && <p role="status">{notice}</p>}
+      <AdminNotice
+        title={notice}
+        label="Notifications"
+        onDismiss={() => setNotice("")}
+      />
+      {error && (
+        <button
+          type="button"
+          className="text-link"
+          disabled={busy}
+          onClick={() => void load()}
+        >
+          Réessayer
+        </button>
+      )}
       {error && (
         <p className="form-error" role="alert">
           {error}

@@ -2,6 +2,10 @@ import type { CSSProperties, PointerEvent } from "react";
 import { useId, useLayoutEffect, useRef, useState } from "react";
 import { ArrowLeft, ArrowRight } from "lucide-react";
 import { Photo } from "./ui";
+import {
+  productPhotography,
+  productPhotoLabel,
+} from "../../shared/product-photography";
 
 interface GalleryPhoto {
   name: string;
@@ -10,14 +14,14 @@ interface GalleryPhoto {
 interface GalleryProps {
   photos: GalleryPhoto[];
 }
-const plateauPhotos = [
-  { name: "plateau1.webp", label: "Vue du plateau de fromages" },
-  { name: "fromages1.webp", label: "Autre composition de la fromagerie" },
-  { name: "plateau2.webp", label: "Détail d’un plateau de la fromagerie" },
-];
+const plateauPhotos = productPhotography.plateau;
 export function ProductGallery({
   photos = plateauPhotos,
 }: Partial<GalleryProps>) {
+  photos = photos.map((photo) => ({
+    ...photo,
+    label: productPhotoLabel(photo.name, photo.label),
+  }));
   if (photos.length === 1) return <SingleProductImage photo={photos[0]} />;
   return <GalleryCarousel photos={photos} />;
 }
@@ -55,6 +59,7 @@ function SingleProductImage({ photo }: { photo: GalleryPhoto }) {
 function GalleryCarousel({ photos }: GalleryProps) {
   const galleryId = useId();
   const [photo, setPhoto] = useState(0);
+  const [loadedPhotos, setLoadedPhotos] = useState(() => new Set([0]));
   const carousel = useRef<HTMLDivElement>(null);
   const stage = useRef<HTMLDivElement>(null);
   const cursor = useRef<HTMLSpanElement>(null);
@@ -101,12 +106,18 @@ function GalleryCarousel({ photos }: GalleryProps) {
     const element = carousel.current;
     if (!element) return;
     const next = Math.max(0, Math.min(photos.length - 1, index));
+    loadPhoto(next);
     select(next);
     destination.current = next;
     element.scrollTo({
       left: position(next),
       behavior: instant || reduce() ? "instant" : "smooth",
     });
+  }
+  function loadPhoto(index: number) {
+    setLoadedPhotos((loaded) =>
+      loaded.has(index) ? loaded : new Set([...loaded, index]),
+    );
   }
   function updatePhoto() {
     const element = carousel.current;
@@ -119,6 +130,29 @@ function GalleryCarousel({ photos }: GalleryProps) {
     const next = nearest();
     if (next !== selected.current) select(next);
   }
+  useLayoutEffect(() => {
+    const element = carousel.current;
+    if (!element) return;
+    // Decode full-size photos only when selected or approached by a swipe.
+    // Thumbnails have their own small sources and remain immediately available.
+    const photosInView = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (!entry.isIntersecting) continue;
+          loadPhoto(Number((entry.target as HTMLElement).dataset.photoIndex));
+          photosInView.unobserve(entry.target);
+        }
+      },
+      {
+        root: element,
+        rootMargin: matchMedia("(max-width: 750px)").matches
+          ? "0px 40%"
+          : "0px",
+      },
+    );
+    for (const slide of element.children) photosInView.observe(slide);
+    return () => photosInView.disconnect();
+  }, []);
   useLayoutEffect(() => {
     const observer = new ResizeObserver(() => {
       const element = carousel.current;
@@ -172,7 +206,7 @@ function GalleryCarousel({ photos }: GalleryProps) {
       <div
         className="plateau-thumbnails"
         role="group"
-        aria-label="Photographies du plateau"
+        aria-label="Photographies du produit"
         style={{ "--selected-photo": photo } as CSSProperties}
       >
         {photos.map((item, i) => (
@@ -184,7 +218,7 @@ function GalleryCarousel({ photos }: GalleryProps) {
             aria-label={item.label}
             aria-controls={galleryId}
           >
-            <Photo name={item.name} alt="" />
+            <Photo name={item.name} alt="" sizes="64px" />
           </button>
         ))}
         <span className="plateau-thumbnail-indicator" aria-hidden="true" />
@@ -194,6 +228,11 @@ function GalleryCarousel({ photos }: GalleryProps) {
           ref={stage}
           className="plateau-image-stage"
           onPointerDown={(e) => {
+            if (
+              e.target instanceof Element &&
+              e.target.closest(".plateau-gallery-dots")
+            )
+              return;
             if (e.button !== 0 || e.pointerType === "touch" || !e.isPrimary)
               return;
             if (!carousel.current) return;
@@ -237,25 +276,28 @@ function GalleryCarousel({ photos }: GalleryProps) {
             id={galleryId}
             className="plateau-slides"
             role="region"
-            aria-label="Galerie du plateau"
+            aria-label="Galerie du produit"
             onScroll={updatePhoto}
           >
             {photos.map((item, i) => (
               <div
                 className={`plateau-slide ${photo === i ? "is-active" : ""}`}
                 key={item.name}
+                data-photo-index={i}
                 role="group"
                 aria-label={`Photographie ${i + 1} sur ${photos.length}`}
                 aria-hidden={photo !== i}
               >
-                <Photo
-                  name={item.name}
-                  alt={item.label}
-                  priority={i === 0}
-                  loading="eager"
-                  fetchPriority={i === 0 ? "high" : "low"}
-                  draggable="false"
-                />
+                {loadedPhotos.has(i) && (
+                  <Photo
+                    name={item.name}
+                    alt={item.label}
+                    priority={i === 0}
+                    loading="eager"
+                    fetchPriority={i === 0 ? "high" : "low"}
+                    draggable="false"
+                  />
+                )}
               </div>
             ))}
           </div>

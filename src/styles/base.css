@@ -24,7 +24,25 @@
 }
 body {
   margin: 0;
+  overflow-x: clip;
 }
+html {
+  overflow-x: clip;
+  overscroll-behavior-x: none;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  scroll-padding-top: calc(var(--nav-height) + 16px);
+}
+/* Keep lazy page loading below the header without pulling the footer into view.
+   The cream background stays still; status is announced without flashing text. */
+.page-loading {
+  min-height: calc(100svh - var(--nav-height) - var(--nav-top));
+  background: var(--cream);
+}
+.page-loading-fullscreen {
+  min-height: 100svh;
+}
+
 .page-return-snapshot {
   position: fixed;
   z-index: 45;
@@ -38,6 +56,19 @@ input,
 select,
 textarea {
   font: inherit;
+}
+@media (max-width: 750px) {
+  :root {
+    --nav-height: 68px;
+  }
+}
+/* Avoid Safari zooming the page when a touch user edits a field. */
+@media (pointer: coarse) {
+  input:not([type="checkbox"]):not([type="radio"]),
+  select,
+  textarea {
+    font-size: max(16px, 1em);
+  }
 }
 button,
 a,

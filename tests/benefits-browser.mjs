@@ -6,7 +6,7 @@ import { migrate } from "./helpers/database.mjs";
 import { createDatabase } from "../server/db/client.ts";
 import { startTestServer } from "./helpers/server.mjs";
 import { loginShop } from "./helpers/auth.mjs";
-import { launchBrowser } from "./helpers/browser.mjs";
+import { launchBrowser, openAdminTab } from "./helpers/browser.mjs";
 import { demoCheckout } from "./fixtures/checkout.js";
 assert.ok(process.env.TEST_DATABASE_URL, "Base jetable dédiée requise.");
 const connection = createDatabase(process.env.TEST_DATABASE_URL);
@@ -44,20 +44,28 @@ try {
       errors = [];
     page.on("pageerror", (e) => errors.push(e.message));
     await page.goto(server.base + "/gestion");
-    await page
-      .getByRole("button", { name: "bons et promos", exact: true })
-      .click();
+    await openAdminTab(page, "bons et promos");
     const root = page.locator(".admin-benefits"),
-      editor = root.locator(".admin-catalog-editor");
+      editor = root.locator(".admin-benefit-editor");
     await root
       .getByRole("button", { name: "Créer un bon", exact: true })
       .click();
     const label = `Cadeau ${engine} ${randomUUID().slice(0, 8)}`;
     await editor.getByLabel("libellé", { exact: true }).fill(label);
     await editor.getByLabel("montant du bon (€)").fill("50");
+    await page.waitForFunction(() =>
+      [...document.querySelectorAll("button")].some(
+        (button) =>
+          button.textContent.trim() === "commandes" && button.disabled,
+      ),
+    );
     assert.equal(
       await page
-        .getByRole("button", { name: "commandes", exact: true })
+        .getByRole("button", {
+          name: "commandes",
+          exact: true,
+          includeHidden: true,
+        })
         .isDisabled(),
       true,
     );
@@ -77,7 +85,7 @@ try {
     const code = await root.locator(".admin-benefit-code code").textContent();
     assert.match(code, /^BG-/);
     const rows = root
-      .locator(".admin-catalog-list")
+      .locator(".admin-benefit-list")
       .getByRole("button", { name: new RegExp(label) });
     assert.equal(await rows.count(), 1);
     const day = (
@@ -101,7 +109,7 @@ try {
       }),
     });
     assert.equal(placed.status, 201);
-    await root.getByRole("button", { name: "Actualiser", exact: true }).click();
+    await page.evaluate(() => window.dispatchEvent(new Event("focus")));
     await rows.click();
     await editor.getByText("Utilisation", { exact: false }).waitFor();
     assert.match(
@@ -109,7 +117,7 @@ try {
       /15/,
     );
     await editor.getByRole("button", { name: "Désactiver ce bon" }).click();
-    await root.getByRole("status").waitFor();
+    await page.locator(".cart-toast").getByRole("status").waitFor();
     await rows.click();
     await editor.getByRole("button", { name: "Réactiver ce bon" }).waitFor();
     await root.getByRole("button", { name: /codes promo/ }).click();
@@ -123,14 +131,14 @@ try {
     await editor.getByLabel(/nombre d’utilisations maximum/).fill("2");
     await editor.getByRole("button", { name: "Créer", exact: true }).click();
     await root
-      .locator(".admin-catalog-list")
+      .locator(".admin-benefit-list")
       .getByRole("button", { name: new RegExp(promoCode) })
       .click();
     await editor.getByRole("checkbox", { name: "code actif" }).uncheck();
     await editor
       .getByRole("button", { name: "Enregistrer", exact: true })
       .click();
-    await root.getByRole("status").waitFor();
+    await page.locator(".cart-toast").getByRole("status").waitFor();
     assert.equal(
       (
         await fetch(server.base + "/api/discounts/quote", {
@@ -145,7 +153,7 @@ try {
       400,
     );
     await root
-      .locator(".admin-catalog-list")
+      .locator(".admin-benefit-list")
       .getByRole("button", { name: new RegExp(promoCode) })
       .click();
     await page.evaluate(() => window.scrollTo(0, 0));

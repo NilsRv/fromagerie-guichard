@@ -119,9 +119,9 @@ try {
   }
   await page.getByRole("button", { name: /^Ouvrir le panier/ }).click();
   assert.equal(await page.locator(".cart-line").count(), 3);
-  await page
-    .getByRole("button", { name: "Vider le panier", exact: true })
-    .click();
+  while (await page.locator(".cart-line").count()) {
+    await page.locator("[data-cart-decrease]").first().click();
+  }
   await page.keyboard.press("Escape");
   assert.equal(
     await page

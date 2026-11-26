@@ -234,7 +234,7 @@ export default function ShortageChoice() {
               Ce choix concerne les produits signalés ci-dessus. Pour modifier
               votre retrait, contactez la boutique.
             </p>
-            <DottedLink to="/contact">Contacter la boutique</DottedLink>
+            <DottedLink to="/la-maison">Contacter la boutique</DottedLink>
           </aside>
         </div>
       ) : (

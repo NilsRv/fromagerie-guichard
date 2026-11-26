@@ -1,4 +1,9 @@
+import { productPhotography } from "../../shared/product-photography.ts";
+
 export const catalogImageNames = [
+  ...Object.values(productPhotography)
+    .flat()
+    .map((photo) => photo.name),
   "autres.webp",
   "boutique-interieur.webp",
   "comptoir.webp",
