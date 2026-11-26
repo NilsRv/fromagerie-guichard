@@ -136,10 +136,8 @@
     400 14px/1.4 Poppins,
     sans-serif;
   color: var(--ink);
-  transition:
-    border-color 0.2s,
-    color 0.2s,
-    background 0.2s;
+  /* Match checkout: dotted ink updates immediately; only the paper fades. */
+  transition: background-color 180ms ease;
 }
 .plateau-format > input:checked + span {
   color: var(--ink);

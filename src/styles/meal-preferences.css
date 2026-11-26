@@ -170,9 +170,7 @@
 .meal-comment-editor {
   border: 2px dotted #bfb3a4;
   background: transparent;
-  transition:
-    border-color 180ms ease,
-    background-color 180ms ease;
+  transition: background-color 180ms ease;
 }
 .meal-comment-editor:hover {
   border-color: #a49687;
@@ -247,7 +245,6 @@
   font: 400 15px/1.3 var(--serif);
   color: var(--muted);
   transition:
-    border-color 160ms ease,
     background-color 160ms ease,
     color 160ms ease;
 }
@@ -379,7 +376,6 @@
   align-items: center;
   border: 2px dotted #bfb3a4;
   background: var(--cream);
-  transition: border-color 160ms ease;
 }
 .raclette-variety[data-selected] .raclette-counter,
 .raclette-counter:focus-within {

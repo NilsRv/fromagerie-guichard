@@ -36,7 +36,6 @@
     sans-serif;
   transition:
     background-color 160ms ease,
-    border-color 160ms ease,
     color 160ms ease;
 }
 .occasion-help-button:hover > span,

@@ -48,7 +48,8 @@
     "test:netlify-db": "node --import ./scripts/test-environment.mjs --import tsx --test tests/netlify-api.test.mjs",
     "test:menu-scroll": "node --import ./scripts/test-environment.mjs --import tsx tests/menu-scroll-browser.mjs",
     "test:netlify-bundle": "node --test tests/netlify-bundle.test.mjs",
-    "test:ios-polish": "node --import ./scripts/test-environment.mjs --import tsx tests/ios-polish-browser.mjs"
+    "test:ios-polish": "node --import ./scripts/test-environment.mjs --import tsx tests/ios-polish-browser.mjs",
+    "test:product-hover": "node --import ./scripts/test-environment.mjs --import tsx tests/product-hover-browser.mjs"
   },
   "dependencies": {
     "better-auth": "1.7.27",

@@ -470,7 +470,19 @@ export function installRoundDots(root: HTMLElement) {
     ],
   });
   function refresh(event: Event) {
-    const target = event.target;
+    // Radios/checkboxes often paint a sibling span rather than the input itself.
+    // Refresh the label on pointer/focus, and the whole group when selection
+    // changes so the previously checked option also receives its new ink.
+    let target = event.target;
+    if (target instanceof Element) {
+      const selectionChanged =
+        event.type === "change" &&
+        target.matches('input[type="radio"], input[type="checkbox"]');
+      const label = target.closest("label");
+      target = selectionChanged
+        ? (target.closest("fieldset") ?? label ?? target)
+        : (label ?? target);
+    }
     if (!(target instanceof Node)) return;
     if (
       event instanceof TransitionEvent &&

@@ -58,6 +58,7 @@ jobs:
       - run: npm run test:responsive
       - run: npm run test:menu-scroll
       - run: npm run test:ios-polish
+      - run: npm run test:product-hover
       - run: npm run test:browser
       - run: npm run test:contracts-browser
       - name: Parcours boutique sur ordinateur et mobile
