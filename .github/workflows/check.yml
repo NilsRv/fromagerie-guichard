@@ -15,6 +15,11 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run check
+      - name: Installer le packager Netlify isolé
+        run: npm install --prefix "$RUNNER_TEMP/netlify-packager" --no-audit --no-fund @netlify/zip-it-and-ship-it@16.6.0
+      - run: npm run test:netlify-bundle
+        env:
+          NETLIFY_PACKAGER_ROOT: ${{ runner.temp }}/netlify-packager
   integration:
     runs-on: ubuntu-latest
     services:

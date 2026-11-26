@@ -3,6 +3,7 @@ import { createApiApp } from "../../server/app.ts";
 import { runtimeConfig } from "../../server/config/environment.ts";
 import { handleError } from "../../server/http/errors.ts";
 import { createServices } from "../../server/services.ts";
+import { serveNetlifyRequest } from "../../server/http/netlify.ts";
 
 // Reuse the app and its connection pool on warm invocations. No HTTP listener,
 // local file store or continuous e-mail worker is started in a Function.
@@ -21,7 +22,7 @@ export async function createHandler(config = runtimeConfig()) {
   };
 }
 
-export const handler: serverless.Handler = async (event, context) => {
+const invoke: serverless.Handler = async (event, context) => {
   process.env.NODE_ENV = "production";
   try {
     pending ??= createHandler()
@@ -46,3 +47,9 @@ export const handler: serverless.Handler = async (event, context) => {
     };
   }
 };
+
+// A default Request/Response export selects Netlify Functions API v2. This
+// guarantees ESM output even on projects retaining the legacy v1 bundler flags.
+export default async function api(request: Request, context: { ip?: string }) {
+  return serveNetlifyRequest(request, context, invoke);
+}

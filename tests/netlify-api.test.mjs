@@ -4,7 +4,8 @@ import { randomBytes, randomUUID } from "node:crypto";
 import { fileURLToPath } from "node:url";
 import { createDatabase } from "../server/db/client.ts";
 import { runtimeConfig } from "../server/config/environment.ts";
-import { createHandler } from "../netlify/functions/api.ts";
+import { serveNetlifyRequest } from "../server/http/netlify.ts";
+import { createHandler } from "../netlify/functions/api.mts";
 import { migrate } from "./helpers/database.mjs";
 import { provisionShopUser } from "../server/auth/provision.ts";
 import { totp } from "./helpers/auth.mjs";
@@ -29,23 +30,23 @@ test("Netlify: API réécrite, commande persistée, reprise et gestion privée",
     });
     api = await createHandler(runtimeConfig());
     const request = async (path, method = "GET", body, headers = {}) => {
-      const result = await api.invoke(
-        {
-          httpMethod: method,
-          path,
-          headers: {
-            host: "localhost:5173",
-            "content-type": "application/json",
-            ...headers,
-          },
-          queryStringParameters: null,
-          body: body ? JSON.stringify(body) : null,
-          isBase64Encoded: false,
-          requestContext: { identity: { sourceIp: "127.0.0.1" } },
-        },
-        {},
+      const response = await serveNetlifyRequest(
+        new Request(`http://localhost:5173${path}`, {
+          method,
+          headers: { "content-type": "application/json", ...headers },
+          ...(body ? { body: JSON.stringify(body) } : {}),
+        }),
+        { ip: "127.0.0.1" },
+        api.invoke,
       );
-      return { ...result, json: JSON.parse(result.body) };
+      const text = await response.text();
+      return {
+        statusCode: response.status,
+        headers: Object.fromEntries(response.headers),
+        multiValueHeaders: { "set-cookie": response.headers.getSetCookie() },
+        body: text,
+        json: JSON.parse(text),
+      };
     };
     assert.equal((await request("/api/runtime")).json.checkoutEnabled, true);
     const runtime = await request("/.netlify/functions/api/api/runtime");

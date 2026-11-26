@@ -1,7 +1,9 @@
 # Déployer la démo complète sur Netlify
 
 Le dépôt contient le frontend Vite, l’API Express adaptée à Netlify Functions,
-les commandes persistantes et l’accès privé à `/gestion`. `netlify.toml` configure
+les commandes persistantes et l’accès privé à `/gestion`. L’entrée `api.mts`
+utilise l’API HTTP native de Netlify (export par défaut), ce qui garantit le
+packaging ES Modules nécessaire à Better Auth. `netlify.toml` configure
 le build, le répertoire publié, les routes API, le rechargement des pages et les
 headers. Un simple glisser-déposer de `dist` ne déploie pas l’API.
 
@@ -72,6 +74,10 @@ intégrée au JavaScript public.
 | `PRIVATE_DATA_SECRET` | autre secret stable pour les données privées         |
 | `TRUST_PROXY_HOPS`    | `1`                                                  |
 
+Pour un projet Netlify existant, définir aussi `AWS_LAMBDA_JS_RUNTIME=nodejs22.x`
+dans l’interface Netlify afin de fixer la version Node de la Function, puis
+redéployer. `NODE_VERSION=22` dans `netlify.toml` fixe la version du build.
+
 Ne pas renseigner `HOST`, `PORT`, `DATA_DIR` ou `ADMIN_TOKEN`. Le stockage fichiers
 local n’est pas utilisé sur Netlify. Ne pas mettre `NODE_ENV=production` dans les
 variables de build : Netlify doit installer Vite et les autres outils de build.
@@ -118,6 +124,8 @@ TEST_DATABASE_URL=postgresql://localhost/fromagerie_test npm run test:netlify-db
 ```
 
 La CI lance les vérifications, les parcours mobiles et l’intégration Netlify.
+Le test de packaging utilise le packager officiel Netlify dans une installation
+isolée et vérifie le démarrage du package final hors du dépôt.
 Les tests locaux ne remplacent pas la dernière vérification sur l’hébergement.
 
 Références : [Express sur Netlify](https://docs.netlify.com/build/frameworks/framework-setup-guides/express/),

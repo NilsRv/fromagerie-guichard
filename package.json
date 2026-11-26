@@ -46,7 +46,8 @@
     "test:contracts-browser": "node --import ./scripts/test-environment.mjs --import tsx tests/api-contracts-browser.mjs",
     "test:round-dots": "node --import ./scripts/test-environment.mjs --import tsx tests/round-dots-browser.mjs",
     "test:netlify-db": "node --import ./scripts/test-environment.mjs --import tsx --test tests/netlify-api.test.mjs",
-    "test:menu-scroll": "node --import ./scripts/test-environment.mjs --import tsx tests/menu-scroll-browser.mjs"
+    "test:menu-scroll": "node --import ./scripts/test-environment.mjs --import tsx tests/menu-scroll-browser.mjs",
+    "test:netlify-bundle": "node --test tests/netlify-bundle.test.mjs"
   },
   "dependencies": {
     "better-auth": "1.7.27",
