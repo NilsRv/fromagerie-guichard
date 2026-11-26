@@ -25,7 +25,7 @@ export const catalogGroups = [
   { id: "plateau", label: "Plateaux", path: "/plateaux" },
   { id: "raclette", label: "Raclettes", path: "/raclettes" },
   { id: "fondue", label: "Fondues", path: "/fondues" },
-  { id: "epicerie", label: "Épicerie", path: "/autres-produits" },
+  { id: "epicerie", label: "Epicerie", path: "/autres-produits" },
   { id: "extras", label: "Accompagnements", path: "" },
   { id: "other", label: "Hors sélection", path: "" },
 ] as const;

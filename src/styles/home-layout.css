@@ -223,3 +223,43 @@
     font-size: 40px;
   }
 }
+
+/* On phones, give the photo and copy their own row rather than narrow columns. */
+@media (max-width: 600px) {
+  .selection-panel {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 24px;
+  }
+  .selection-panel:nth-child(even) .selection-photo {
+    grid-column: 1;
+    grid-row: 1;
+  }
+  .selection-panel:nth-child(even) .selection-copy {
+    grid-column: 1;
+    grid-row: 2;
+  }
+  .selection-photo {
+    height: auto;
+    min-height: 0;
+    aspect-ratio: 4 / 3;
+  }
+  .selection-copy {
+    align-items: flex-start;
+    justify-self: stretch;
+    max-width: none;
+    text-align: left;
+  }
+  .selection-copy h3 {
+    font-size: 32px;
+  }
+  .selection-copy > p {
+    font-size: 16px;
+    margin: 16px 0 24px;
+    max-width: 42ch;
+  }
+  .selection-copy .dotted-cta {
+    max-width: none;
+    min-height: 52px;
+    font-size: 20px;
+  }
+}

@@ -1,5 +1,7 @@
 # Fromagerie Guichard
 
+Pour publier la démo complète (site, commandes et gestion) sur Netlify, suivre [DEPLOYMENT.md](DEPLOYMENT.md).
+
 Démo responsive React/Vite avec catalogue, panier persistant et page de commande dédiée. Le paiement par carte est simulé : aucun débit ni collecte de données bancaires. Les commandes de démonstration sont enregistrées par Express.
 
 ## Démarrer
@@ -158,7 +160,7 @@ Les tests et audits doivent utiliser un répertoire temporaire s’ils lancent u
 
 ## Ressources
 
-Les photographies originales sont conservées dans `assets/`. Les cinq polices utilisées sont distribuées en WOFF2 depuis `public/fonts/`, avec leurs licences. Les sources TTF et les anciennes polices sont conservées dans `assets/source-fonts/`, en dehors des fichiers publics et du build.
+Les photographies utilisées et les variantes WebP adaptées aux écrans sont conservées dans `assets/`. Les polices utilisées sont distribuées en WOFF2 depuis `public/fonts/`, avec leurs licences. Les anciens visuels et les sources de génération inutilisés ont été retirés du dépôt ; les prompts des visuels actuels restent dans `assets/`.
 
 Les assets Vite portent une empreinte et sont servis avec un cache immuable d’un an. L’espace boutique et ses styles ne sont chargés qu’à l’ouverture de sa route.
 

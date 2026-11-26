@@ -44,18 +44,20 @@ jobs:
       - name: Tests PostgreSQL sur des bases indépendantes
         shell: bash
         run: |
-          for suite in db environment-db email-db shortages-db catalog-db benefits-db; do
+          for suite in db environment-db email-db shortages-db catalog-db benefits-db netlify-db; do
             database="fromagerie_${suite//-/_}_test"
             createdb "$database"
             TEST_DATABASE_URL="postgresql://postgres:postgres@localhost:5432/$database" npm run "test:$suite"
           done
       - run: npx playwright install --with-deps chromium webkit
+      - run: npm run test:responsive
+      - run: npm run test:menu-scroll
       - run: npm run test:browser
       - run: npm run test:contracts-browser
       - name: Parcours boutique sur ordinateur et mobile
         shell: bash
         run: |
-          for suite in auth-browser closures-browser email-browser shortages-browser catalog-browser benefits-browser; do
+          for suite in auth-browser closures-browser email-browser shortages-browser catalog-browser benefits-browser responsive-admin; do
             database="fromagerie_${suite//-/_}_test"
             createdb "$database"
             TEST_DATABASE_URL="postgresql://postgres:postgres@localhost:5432/$database" npm run "test:$suite"

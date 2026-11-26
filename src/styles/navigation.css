@@ -200,6 +200,7 @@
     padding: 0;
     max-height: calc(100dvh - var(--nav-height) - var(--nav-top));
     overflow: auto;
+    overscroll-behavior: contain;
     border: 1px solid var(--ink);
     box-shadow: 0 20px 30px #513a3112;
     gap: 28px;

@@ -1,6 +1,6 @@
 # Images de la landing — novembre 2026
 
-Générées avec l’outil intégré image_gen. Visuels d’ambiance illustratifs ; les photographies produit du catalogue restent distinctes. Sources PNG conservées dans assets/landing-sources. Exports WebP optimisés, variantes 480 px pour les images produit et hero mobile dédié.
+Générées avec l’outil intégré image_gen. Visuels d’ambiance illustratifs ; les photographies produit du catalogue restent distinctes. Les sources PNG intermédiaires ont été retirées du dépôt après optimisation ; ces prompts permettent de régénérer les visuels. Exports WebP optimisés, variantes 480 px pour les images produit et hero mobile dédié.
 
 ## hero
 
@@ -21,4 +21,3 @@ Use case: photorealistic-natural. One portrait 3:4 high resolution editorial foo
 ## fondues
 
 Use case: photorealistic-natural. Create a single portrait 3:4 high-resolution premium editorial food photograph for the fondue category of a French artisan cheesemonger website. A warm pale oak table, oatmeal linen at lower edge, soft natural window daylight from the left, same restrained warm neutral palette as excellent cheese board photography. Main subject a beautiful simple cream ceramic fondue caquelon with a short side handle, filled with smooth melted ivory cheese. A slender metal fondue fork enters diagonally from upper right, supporting one real sourdough cube coated with cheese just above pot, with one short delicate realistic cheese strand returning to the fondue surface. A second slender fondue fork rests casually nearby on linen to suggest sharing. A small shallow ceramic bowl of cut crusty bread in softly focused upper left background. Elevated three-quarter view showing glossy silky fondue texture inside the pot. Pot and lifted bread occupy central 65 percent, whole scene has breathing space above and below for portrait cropping. Close inviting authentic texture, finely detailed real crust and cream glaze, natural subtle imperfections, appetizing proportions. No chalet styling, no red checkered cloth, no visible people or hands, no wine, no decorative herbs, no artificial steam, no cartoon strings, no orange cast, no text, no logos, no watermark, no collage, no website mockup. Single beautifully composed food photograph.
-

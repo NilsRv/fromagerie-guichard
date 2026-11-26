@@ -165,18 +165,12 @@ try {
     null,
   );
   await notes.focus();
-  await page
-    .getByRole("button", { name: "Préciser : envie de…", exact: true })
-    .click();
+  await page.getByRole("button", { name: /^Préciser : envie de…$/i }).click();
   await page.keyboard.insertText("chèvre");
-  await page
-    .getByRole("button", { name: "Préciser : sans…", exact: true })
-    .click();
+  await page.getByRole("button", { name: /^Préciser : sans…$/i }).click();
   await page.keyboard.insertText("bleu");
   assert.equal(await notes.inputValue(), "Envie de chèvre\nSans bleu");
-  await page
-    .getByRole("button", { name: "Préciser : sans…", exact: true })
-    .click();
+  await page.getByRole("button", { name: /^Préciser : sans…$/i }).click();
   assert.equal(await notes.inputValue(), "Envie de chèvre\nSans bleu");
   assert.equal(
     await notes.evaluate(
@@ -197,7 +191,7 @@ try {
   await page.locator(".cart-line").first().hover();
   await page
     .getByRole("button", {
-      name: "Modifier les précisions pour Le plateau de fromages",
+      name: /Modifier les précisions pour .*plateau/i,
     })
     .click();
   assert.match(
@@ -207,9 +201,7 @@ try {
   await page
     .getByRole("button", { name: "Enregistrer mes précisions" })
     .click();
-  await page
-    .getByRole("button", { name: "Augmenter Le plateau de fromages" })
-    .click();
+  await page.getByRole("button", { name: /Augmenter .*plateau/i }).click();
   assert.equal(await page.locator(".quantity>span").innerText(), "2");
   assert.match(await page.locator(".cart-total").innerText(), /120/);
   await page

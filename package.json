@@ -11,8 +11,8 @@
     "orders": "node --import tsx scripts/manage.ts orders",
     "test": "node --import ./scripts/test-environment.mjs --import tsx --test tests/*.test.js",
     "test:browser": "node --import ./scripts/test-environment.mjs --import tsx tests/browser.mjs",
-    "format": "prettier --write src shared server scripts tests .github index.html vite.config.ts tsconfig.json package.json drizzle.config.ts",
-    "format:check": "prettier --check src shared server scripts tests .github index.html vite.config.ts tsconfig.json package.json drizzle.config.ts",
+    "format": "prettier --write src shared server scripts tests netlify .github index.html vite.config.ts tsconfig.json package.json drizzle.config.ts",
+    "format:check": "prettier --check src shared server scripts tests netlify .github index.html vite.config.ts tsconfig.json package.json drizzle.config.ts",
     "check": "npm run typecheck && npm test && npm run format:check && npm run build",
     "test:quick-shop": "node --import ./scripts/test-environment.mjs --import tsx audit/quick-shop-check.mjs",
     "test:commerce": "node --import ./scripts/test-environment.mjs --import tsx audit/commerce-interactions-check.mjs",
@@ -44,7 +44,9 @@
     "db:bind": "node --import tsx scripts/manage.ts bind",
     "test:environment-db": "node --import ./scripts/test-environment.mjs --import tsx --test tests/environment-db.test.mjs",
     "test:contracts-browser": "node --import ./scripts/test-environment.mjs --import tsx tests/api-contracts-browser.mjs",
-    "test:round-dots": "node --import ./scripts/test-environment.mjs --import tsx tests/round-dots-browser.mjs"
+    "test:round-dots": "node --import ./scripts/test-environment.mjs --import tsx tests/round-dots-browser.mjs",
+    "test:netlify-db": "node --import ./scripts/test-environment.mjs --import tsx --test tests/netlify-api.test.mjs",
+    "test:menu-scroll": "node --import ./scripts/test-environment.mjs --import tsx tests/menu-scroll-browser.mjs"
   },
   "dependencies": {
     "better-auth": "1.7.27",
@@ -56,6 +58,7 @@
     "qrcode": "^1.5.4",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
+    "serverless-http": "^4.0.0",
     "tsx": "^4.23.15"
   },
   "devDependencies": {

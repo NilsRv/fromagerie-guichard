@@ -3,7 +3,7 @@ import { mkdir } from "node:fs/promises";
 import { startTestServer } from "./helpers/server.mjs";
 import { launchBrowser } from "./helpers/browser.mjs";
 
-const server = await startTestServer();
+let server;
 const pages = [
   "/",
   "/plateaux",
@@ -13,6 +13,7 @@ const pages = [
   "/produit/coing",
   "/produit/comte",
   "/votre-choix",
+  "/la-maison",
   "/a-propos",
   "/contact",
   "/informations",
@@ -50,6 +51,8 @@ async function photograph(page, name) {
 }
 try {
   for (const engine of ["chromium", "webkit"]) {
+    // Each engine has its own order store and rate limit budget.
+    server = await startTestServer();
     browser = await launchBrowser(engine);
     for (const [width, height] of [
       [320, 568],
@@ -57,12 +60,13 @@ try {
       [430, 932],
       [768, 1024],
       [844, 390],
+      [667, 375],
     ]) {
       const context = await browser.newContext({
         viewport: { width, height },
         hasTouch: true,
         isMobile: true,
-        reducedMotion: "reduce",
+        reducedMotion: width === 667 ? "no-preference" : "reduce",
       });
       const page = await context.newPage();
       const errors = [];
@@ -71,6 +75,46 @@ try {
         await page.goto(server.base + path);
         await ready(page);
         await fits(page, `${engine} ${width} ${path}`);
+        if (path === "/") {
+          const scene = await page.locator(".hero-scene").boundingBox();
+          const actions = await page.locator(".hero-scene-links").boundingBox();
+          assert.ok(
+            actions.y + actions.height <= scene.y + scene.height + 1,
+            "Both hero actions remain inside the image, including landscape",
+          );
+        }
+        if (path === "/" && width <= 600) {
+          assert.equal(
+            await page
+              .locator(".boutique-address")
+              .evaluate((e) => getComputedStyle(e).display),
+            "grid",
+          );
+          const storefront = await page
+            .locator(".boutique-photo img")
+            .boundingBox();
+          assert.ok(
+            storefront.height < storefront.width,
+            "Mobile: storefront keeps a landscape crop",
+          );
+          const photo = await page
+            .locator(".selection-photo")
+            .first()
+            .boundingBox();
+          const copy = await page
+            .locator(".selection-copy")
+            .first()
+            .boundingBox();
+          assert.ok(
+            copy.y >= photo.y + photo.height,
+            "Mobile: copy follows the full-width photo",
+          );
+          assert.ok(
+            Math.abs(copy.x - photo.x) < 1,
+            "Mobile: photo and text share the same gutter",
+          );
+        }
+
         if (engine === "chromium" && [320, 390, 768].includes(width))
           await photograph(
             page,
@@ -88,7 +132,7 @@ try {
         .getByRole("button", { name: "Ouvrir le menu", exact: true })
         .tap();
       assert.equal(
-        await page.evaluate(() => document.body.style.overflow),
+        await page.evaluate(() => document.documentElement.style.overflowY),
         "hidden",
       );
       await page
@@ -97,7 +141,7 @@ try {
         .tap();
       await page.waitForURL(server.base + "/raclettes");
       assert.notEqual(
-        await page.evaluate(() => document.body.style.overflow),
+        await page.evaluate(() => document.documentElement.style.overflowY),
         "hidden",
       );
       const addRaclette = page.locator(".raclette-counter button").nth(1);
@@ -210,8 +254,10 @@ try {
     }
     await browser.close();
     browser = undefined;
+    await server.close();
+    server = undefined;
   }
 } finally {
   await browser?.close();
-  await server.close();
+  await server?.close();
 }

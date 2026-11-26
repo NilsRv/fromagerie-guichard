@@ -177,7 +177,7 @@ function Home() {
                   <Photo
                     name={item.image}
                     srcSet={item.imageSrcSet}
-                    sizes="(max-width: 750px) 48vw, 50vw"
+                    sizes="(max-width: 600px) calc(100vw - 32px), (max-width: 750px) 48vw, 50vw"
                     width={1086}
                     height={1448}
                     className="selection-photo-main"

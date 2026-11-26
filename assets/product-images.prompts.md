@@ -2,7 +2,7 @@
 
 Neuf images créées avec l’outil intégré image_gen, dans la continuité de la landing. Visuels illustratifs de composition, préparation et dégustation. Les accompagnements et le matériel visibles ne définissent pas le contenu de la commande.
 
-Sources PNG : assets/product-sources/. Exports : assets/product-*-v1.webp, variantes 640 px et vignettes 160 px. Les galeries configurées explicitement dans le catalogue restent prioritaires.
+Les sources PNG intermédiaires ont été retirées du dépôt après optimisation. Exports : assets/product-*-v1.webp, variantes 640 px et vignettes 160 px. Les galeries configurées explicitement dans le catalogue restent prioritaires.
 
 ## plateaux-composition
 
@@ -39,4 +39,3 @@ Use case: photorealistic-natural. Single high-resolution PORTRAIT 3:4 editorial 
 ## fondues-partage
 
 Use case: photorealistic-natural. Single high-resolution PORTRAIT 3:4 editorial food photograph for a French neighborhood cheesemonger product gallery. Premium authentic magazine food photography. Warm pale oak table, soft natural window daylight from left, oatmeal linen and simple cream ceramics sparingly used, accurate ivory cheese colors, restrained warm neutral palette, no orange cast. Exquisitely appetizing believable food with fine real textures. Keep main subject within central 65 percent width to allow tall portrait crops, leave modest breathing space above and below. No text, labels, logo, watermark, collage, website mockup, people, flowers, grapes, wine or chalet decor. A fondue meal set for sharing on a warm pale oak table, portrait frame elevated three-quarter angle with breathing space. Central modest cream ceramic caquelon with smooth ivory melted cheese sits on a discreet simple dark fondue stand. A small bowl of cut sourdough cubes beside it, two simple cream side plates partially visible at opposite edges, two slender long fondue forks resting naturally beside plates, oatmeal linen casually folded at lower corner. One bread cube lies on near side plate with a little creamy cheese on it. Inviting gathering implied by place settings, no people or hands, no fork floating in air, no wine, no alpine props. Whole caquelon and stand visible, realistic household proportions.
-

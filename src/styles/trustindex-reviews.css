@@ -1,3 +1,23 @@
+.google-reviews {
+  background: var(--cream);
+}
+.reviews-heading h2 {
+  margin: 0;
+  font: 400 38px/1.15 var(--serif);
+  letter-spacing: -0.025em;
+}
+.reviews-all {
+  padding-block: 12px;
+  font-size: 14px;
+}
+.reviews-all:hover {
+  color: var(--muted);
+}
+@media (max-width: 750px) {
+  .reviews-heading h2 {
+    font-size: 34px;
+  }
+}
 .home-page .google-reviews.google-reviews--live {
   padding-top: clamp(56px, 6vw, 80px);
   padding-bottom: 56px;

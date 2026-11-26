@@ -51,8 +51,11 @@ export function Header({
     const mobile = window.matchMedia(
       "(max-width: 1100px), (max-width: 1400px) and (pointer: coarse)",
     );
-    const overflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
+    // Lock the viewport rather than creating a new scroll container around
+    // the sticky header. A body overflow lock makes it jump after scrolling.
+    const root = document.documentElement;
+    const overflowY = root.style.overflowY;
+    root.style.overflowY = "hidden";
     const resize = () => {
       if (!mobile.matches) setMenu(false);
     };
@@ -89,7 +92,7 @@ export function Header({
       window.removeEventListener("keydown", fn);
       mobile.removeEventListener("change", resize);
       document.removeEventListener("pointerdown", outside);
-      document.body.style.overflow = overflow;
+      root.style.overflowY = overflowY;
     };
   }, [menu]);
   return (
@@ -130,6 +133,7 @@ export function Header({
               </button>
             </div>
             <nav
+              data-lenis-prevent
               id="main-navigation"
               className={menu ? "nav open" : "nav"}
               aria-label={

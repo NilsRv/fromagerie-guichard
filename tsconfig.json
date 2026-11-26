@@ -21,6 +21,7 @@
     "shared",
     "server",
     "scripts",
+    "netlify",
     "vite.config.ts",
     "drizzle.config.ts"
   ]

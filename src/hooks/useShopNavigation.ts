@@ -117,7 +117,21 @@ export function useShopNavigation() {
         anchors: true,
       });
     }
+    // Match the smooth-scroll lifecycle to the viewport lock used by the menu.
+    // Overflow alone cannot stop an already-running programmatic animation.
+    const syncScrollLock = () => {
+      if (document.documentElement.style.overflowY === "hidden")
+        lenis.current?.stop();
+      else lenis.current?.start();
+    };
+    const scrollLock = new MutationObserver(syncScrollLock);
+    scrollLock.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ["style"],
+    });
+    syncScrollLock();
     return () => {
+      scrollLock.disconnect();
       clearPageTransition.current();
       history.scrollRestoration = previousRestoration;
       window.removeEventListener("popstate", pop);

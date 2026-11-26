@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { googleReviews } from "../reviews";
+import { googleReviewsUrl } from "../reviews";
 import "../styles/trustindex-reviews.css";
 
 type WidgetInstance = { widget?: HTMLElement; destroy: () => void };
@@ -255,7 +255,7 @@ export function TrustindexReviews() {
         />
         <a
           className="reviews-all"
-          href={googleReviews.url}
+          href={googleReviewsUrl}
           target="_blank"
           rel="noopener noreferrer"
         >

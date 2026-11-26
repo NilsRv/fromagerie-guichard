@@ -1,9 +1,8 @@
-import express from "express";
+import { createApiApp } from "./app.ts";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { runtimeConfig } from "./config/environment.ts";
 import { createServices } from "./services.ts";
-import { registerApi } from "./http/api.ts";
 import { registerFrontend, registerRedirects } from "./http/frontend.ts";
 import { handleError } from "./http/errors.ts";
 
@@ -11,17 +10,8 @@ import { handleError } from "./http/errors.ts";
 const config = runtimeConfig(process.env, process.argv.includes("--dev"));
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const services = await createServices(config);
-const app = express();
-app.disable("x-powered-by");
-app.set("trust proxy", config.proxyHops);
-app.use((_req, res, next) => {
-  res.setHeader("X-Content-Type-Options", "nosniff");
-  res.setHeader("Referrer-Policy", "strict-origin-when-cross-origin");
-  res.setHeader("X-Frame-Options", "SAMEORIGIN");
-  next();
-});
+const app = createApiApp(services);
 registerRedirects(app);
-registerApi(app, services);
 await registerFrontend(app, root, services);
 app.use(handleError);
 const server = app.listen(config.port, config.host, () => {

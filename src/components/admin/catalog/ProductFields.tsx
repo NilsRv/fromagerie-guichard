@@ -261,7 +261,7 @@ export function CatalogProductFields(props: Props) {
         <CatalogSection title="côté client">
           {core
             ? "Le contenu de votre page, au-dessus des choix et dans les informations du produit."
-            : "Le nom, le sous-titre et le filtre reprennent ceux de la sélection Épicerie."}
+            : "Le nom, le sous-titre et le filtre reprennent ceux de la sélection Epicerie."}
         </CatalogSection>
         {!core && (
           <>
@@ -324,7 +324,7 @@ export function CatalogProductFields(props: Props) {
               <option value="fromages">
                 Hors sélection · fiche accessible par son lien
               </option>
-              <option value="autres-produits">Épicerie</option>
+              <option value="autres-produits">Epicerie</option>
             </select>
           </>
         )}

@@ -3,7 +3,7 @@ export const navigationLinks: [string, string][] = [
   ["/plateaux", "Plateaux"],
   ["/raclettes", "Raclettes"],
   ["/fondues", "Fondues"],
-  ["/autres-produits", "Épicerie"],
+  ["/autres-produits", "Epicerie"],
   ["/la-maison", "La maison"],
 ];
 export const routeRedirects: Record<string, string> = {
