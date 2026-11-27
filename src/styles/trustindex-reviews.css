@@ -57,6 +57,50 @@
 .trustindex-reviews[data-status="error"] {
   min-height: 0;
 }
+.trustindex-reviews:not([data-status="ready"]) .trustindex-reviews-host {
+  height: 0;
+  overflow: hidden;
+  visibility: hidden;
+}
+.reviews-loading {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 32px;
+}
+.reviews-loading-card {
+  padding-top: 28px;
+  background: url("../../assets/contact-divider-dot.svg") repeat-x left top /
+    4px 2px;
+}
+.reviews-loading-card > span {
+  display: block;
+  height: 8px;
+  margin-bottom: 16px;
+  background: rgb(81 58 49 / 7%);
+}
+.reviews-loading-card > span:nth-child(2) {
+  width: 84%;
+}
+.reviews-loading-card > span:last-child {
+  width: 42%;
+  margin-top: 48px;
+}
+.reviews-badge[hidden] {
+  display: none;
+}
+.reviews-badge:is([data-status="waiting"], [data-status="loading"]) {
+  height: 40px;
+  overflow: hidden;
+  visibility: hidden;
+}
+@media (max-width: 750px) {
+  .reviews-loading {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .reviews-loading-card:not(:first-child) {
+    display: none;
+  }
+}
 .reviews-load-message {
   margin: 0;
   color: var(--muted);

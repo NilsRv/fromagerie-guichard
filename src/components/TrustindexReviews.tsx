@@ -3,7 +3,29 @@ import { googleReviewsUrl } from "../reviews";
 import "../styles/trustindex-reviews.css";
 
 type WidgetInstance = { widget?: HTMLElement; destroy: () => void };
-type TrustindexWindow = Window & { tiWidgetInstances?: WidgetInstance[] };
+type TrustindexWindow = Window & {
+  tiWidgetInstances?: WidgetInstance[];
+  renderTrustindexWidgets?: () => void;
+};
+
+let library: Promise<void> | undefined;
+function loadTrustindexLibrary() {
+  if ((window as TrustindexWindow).renderTrustindexWidgets)
+    return Promise.resolve();
+  library ??= new Promise<void>((resolve, reject) => {
+    const script = document.createElement("script");
+    script.src = "https://cdn.trustindex.io/loader.js";
+    script.async = true;
+    script.onload = () => resolve();
+    script.onerror = () => {
+      script.remove();
+      library = undefined;
+      reject(new Error("Trustindex indisponible"));
+    };
+    document.head.append(script);
+  });
+  return library;
+}
 type ReviewWidget = HTMLElement & {
   reviewTargetWidth?: number;
   TrustindexWidget?: { resize: () => void };
@@ -45,6 +67,21 @@ function useTrustindexWidget(widgetId: string, readySelector: string) {
     let started = false;
     let disposed = false;
     let timeout: ReturnType<typeof setTimeout> | undefined;
+    const controller = new AbortController();
+    const ready = (event: Event) => {
+      const widget = (event as CustomEvent<{ widget: WidgetInstance }>).detail
+        ?.widget.widget;
+      if (
+        !widget ||
+        !container.contains(widget) ||
+        !container.querySelector(readySelector)
+      )
+        return;
+      clearTimeout(timeout);
+      configureReviews(widget as ReviewWidget);
+      if (!disposed) setStatus("ready");
+    };
+    window.addEventListener("widget-ready", ready);
     const keyboard = (event: KeyboardEvent) => {
       if (
         event.key === " " &&
@@ -156,51 +193,64 @@ function useTrustindexWidget(widgetId: string, readySelector: string) {
     container.addEventListener("pointercancel", pointerEnd);
     container.addEventListener("click", click, true);
     container.addEventListener("keydown", keyboard);
-    const observer = new MutationObserver(() => {
-      const widget = container.querySelector<ReviewWidget>(".ti-widget");
-      if (widget) configureReviews(widget);
-      if (container.querySelector(readySelector)) {
-        clearTimeout(timeout);
-        observer.disconnect();
-        if (!disposed) setStatus("ready");
-      }
-    });
-    observer.observe(container, {
-      childList: true,
-      subtree: true,
-      attributes: true,
-      attributeFilter: ["data-trustindex-widget"],
-    });
-    function load() {
+    async function load() {
       if (started || disposed) return;
       started = true;
       setStatus("loading");
-      const script = document.createElement("script");
-      script.src = `https://cdn.trustindex.io/loader.js?${widgetId}`;
-      script.async = true;
-      script.defer = true;
-      script.onerror = () => {
-        if (!disposed) setStatus("error");
-      };
       timeout = setTimeout(() => {
+        controller.abort();
         if (!disposed) setStatus("error");
       }, 15000);
-      container!.append(script);
+      try {
+        const [, html] = await Promise.all([
+          loadTrustindexLibrary(),
+          fetch(
+            `https://cdn.trustindex.io/widgets/${widgetId.slice(0, 2)}/${widgetId}/content.html`,
+            {
+              signal: controller.signal,
+            },
+          ).then((response) => {
+            if (!response.ok) throw new Error("Avis indisponibles");
+            return response.text();
+          }),
+        ]);
+        if (disposed || controller.signal.aborted) return;
+        const template = document.createElement("template");
+        template.innerHTML = html;
+        const widget =
+          template.content.querySelector<ReviewWidget>(".ti-widget");
+        if (!widget) throw new Error("Widget Trustindex invalide");
+        // Keep the published widget intact; only disable its second lazy-load
+        // gate so arriving at the section never requires another touch.
+        widget.setAttribute("data-lazy-load-disabled", "1");
+        widget.setAttribute("data-delay-load", "0");
+        configureReviews(widget);
+        container!.append(template.content);
+        (window as TrustindexWindow).renderTrustindexWidgets?.();
+      } catch {
+        clearTimeout(timeout);
+        controller.abort();
+        if (!disposed) setStatus("error");
+      }
     }
+    // Warm the widget after the initial render, before a fast mobile scroll.
+    const preload = setTimeout(() => void load(), 1200);
     const intersection = new IntersectionObserver(
       (entries) => {
         if (entries.some((entry) => entry.isIntersecting)) {
           intersection.disconnect();
-          load();
+          void load();
         }
       },
-      { rootMargin: "300px" },
+      { rootMargin: "1200px" },
     );
     intersection.observe(container);
     return () => {
       disposed = true;
+      controller.abort();
+      clearTimeout(preload);
+      window.removeEventListener("widget-ready", ready);
       intersection.disconnect();
-      observer.disconnect();
       clearTimeout(timeout);
       container.removeEventListener("keydown", keyboard);
       container.removeEventListener("wheel", wheel);
@@ -268,6 +318,25 @@ export function TrustindexReviews() {
         aria-busy={status === "waiting" || status === "loading"}
       >
         <div ref={host} className="trustindex-reviews-host" />
+        {(status === "waiting" || status === "loading") && (
+          <div
+            className="reviews-loading"
+            role="status"
+            aria-label="Chargement des avis Google…"
+          >
+            {[0, 1, 2].map((index) => (
+              <div
+                className="reviews-loading-card"
+                key={index}
+                aria-hidden="true"
+              >
+                <span />
+                <span />
+                <span />
+              </div>
+            ))}
+          </div>
+        )}
         {status === "error" && (
           <p className="reviews-load-message" role="status">
             Les avis sont disponibles directement sur Google.

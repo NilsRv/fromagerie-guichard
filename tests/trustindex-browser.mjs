@@ -22,10 +22,16 @@ try {
             loads.push(r.url());
         });
         await page.goto(server.base, { waitUntil: "networkidle" });
+        await page
+          .locator('.trustindex-reviews[data-status="ready"]')
+          .waitFor({ timeout: 30000 });
+        await page
+          .locator('.reviews-badge[data-status="ready"]')
+          .waitFor({ timeout: 30000 });
         assert.equal(
           loads.length,
-          0,
-          "Trustindex stays deferred before reaching reviews",
+          1,
+          "One shared library prepares both widgets without any interaction",
         );
         await page.locator(".google-reviews").scrollIntoViewIfNeeded();
         await page
@@ -260,14 +266,63 @@ try {
         );
         assert.deepEqual(errors, []);
         console.log(
-          `${engine} ${width}: real reviews, deferred load, carousel, navigation cleanup and no overflow verified`,
+          `${engine} ${width}: real reviews, automatic preload, carousel, navigation cleanup and no overflow verified`,
         );
         await page.close();
       }
+      const mobile = await browser.newPage({
+        viewport: { width: 390, height: 844 },
+        isMobile: true,
+        hasTouch: true,
+      });
+      let releaseContent;
+      let markContentRequested;
+      const contentRequested = new Promise((resolve) => {
+        markContentRequested = resolve;
+      });
+      const contentGate = new Promise((resolve) => {
+        releaseContent = resolve;
+      });
+      await mobile.route(
+        "https://cdn.trustindex.io/widgets/**/content.html",
+        async (route) => {
+          markContentRequested();
+          await contentGate;
+          await route.continue();
+        },
+      );
+      await mobile.goto(server.base, { waitUntil: "domcontentloaded" });
+      await mobile.locator(".google-reviews").scrollIntoViewIfNeeded();
+      await mobile.locator(".reviews-loading").waitFor();
+      await contentRequested;
+      assert.ok(
+        await mobile.locator(".reviews-loading").isVisible(),
+        "Slow mobile loading shows a placeholder instead of a blank block",
+      );
+      await mobile.locator(".google-reviews").screenshot({
+        path: `.playwright/reviews-mobile-loading-${engine}.png`,
+      });
+      releaseContent();
+      await mobile
+        .locator('.trustindex-reviews[data-status="ready"]')
+        .waitFor({ timeout: 30000 });
+      await mobile
+        .locator('.reviews-badge[data-status="ready"]')
+        .waitFor({ timeout: 30000 });
+      assert.equal(await mobile.locator(".reviews-loading").count(), 0);
+      assert.ok(
+        await mobile.locator(".ti-review-item").first().isVisible(),
+        "Reviews appear without tapping after a delayed mobile response",
+      );
+      await mobile
+        .locator(".google-reviews")
+        .screenshot({ path: `.playwright/reviews-mobile-ready-${engine}.png` });
+      await mobile.close();
+      console.log(`${engine}: slow touch loading completes without a tap`);
       const page = await browser.newPage({
         viewport: { width: 390, height: 950 },
       });
-      await page.route("https://cdn.trustindex.io/loader.js?*", (r) =>
+      await page.route("https://cdn.trustindex.io/loader.js*", (r) =>
         r.abort(),
       );
       await page.goto(server.base, { waitUntil: "networkidle" });
