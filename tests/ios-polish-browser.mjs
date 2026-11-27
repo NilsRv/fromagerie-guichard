@@ -46,6 +46,65 @@ try {
           /viewport-fit=cover/,
         );
         assert.equal(await page.locator('meta[name="theme-color"]').count(), 0);
+        const hero = await page.evaluate(() => {
+          const scene = document.querySelector(".hero-scene");
+          const photo = document.querySelector(".hero-backdrop");
+          const actions = document.querySelector(".hero-scene-links");
+          return {
+            position: getComputedStyle(scene).position,
+            top: scene.getBoundingClientRect().top,
+            bottom: scene.getBoundingClientRect().bottom,
+            photoBottom: photo.getBoundingClientRect().bottom,
+            actionsBottom: actions.getBoundingClientRect().bottom,
+            promoted: getComputedStyle(photo).willChange,
+          };
+        });
+        assert.equal(
+          hero.position,
+          "relative",
+          "Touch hero stays in normal document flow for Safari toolbar transparency",
+        );
+        assert.ok(
+          hero.bottom >= height - 1,
+          "Photo section fills the viewport",
+        );
+        assert.ok(
+          hero.photoBottom >= hero.bottom - 1,
+          "Photo extends to the bottom of its section",
+        );
+        assert.equal(
+          hero.promoted,
+          "auto",
+          "No permanent parallax layer on touch devices",
+        );
+        if (height >= 640)
+          assert.ok(
+            hero.actionsBottom <= height + 1,
+            "Hero actions stay above browser controls",
+          );
+        await page.evaluate(() => scrollTo({ top: 100, behavior: "instant" }));
+        await page.waitForTimeout(100);
+        const heroMotion = await page
+          .locator(".hero-scene")
+          .evaluate((element) => ({
+            top: element.getBoundingClientRect().top,
+            pin: parseFloat(element.style.getPropertyValue("--hero-pin")),
+            drift: parseFloat(element.style.getPropertyValue("--hero-drift")),
+          }));
+        assert.ok(
+          Math.abs(heroMotion.top - hero.top) < 1,
+          "Touch hero retains the pinned animation while scrolling",
+        );
+        assert.ok(
+          heroMotion.pin > 0 && heroMotion.drift < 0,
+          "Hero pin and image parallax remain active on iOS",
+        );
+        assert.ok(
+          (await page.locator(".selection").boundingBox()).y >= height - 1,
+          "The next cream section stays below the screen during the initial hero scroll",
+        );
+        await page.evaluate(() => scrollTo({ top: 0, behavior: "instant" }));
+        await page.waitForTimeout(100);
         const sticky = await page
           .locator(".selection-panel")
           .first()

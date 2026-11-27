@@ -51,19 +51,24 @@ function Hero() {
     if (!element?.parentElement) return;
     const stage = element.parentElement;
     const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const touch = window.matchMedia("(hover: none) and (pointer: coarse)");
+    const header = document.querySelector(".header");
     let frame = 0;
     const update = () => {
       frame = 0;
-      const top = parseFloat(getComputedStyle(element).top) || 0;
-      const progress = motion.matches
-        ? 0
-        : Math.min(
-            1,
-            Math.max(
-              0,
-              (top - stage.getBoundingClientRect().top) / element.offsetHeight,
-            ),
-          );
+      const top = touch.matches
+        ? (header?.getBoundingClientRect().bottom ?? 0)
+        : parseFloat(getComputedStyle(element).top) || 0;
+      // Read geometry together before updating either animation variable.
+      const distance = Math.max(0, top - stage.getBoundingClientRect().top);
+      const height = element.offsetHeight;
+      const animated = !motion.matches;
+      const progress = animated ? Math.min(1, distance / height) : 0;
+      const pin =
+        touch.matches && animated
+          ? Math.min(distance, Math.max(0, stage.offsetHeight - height))
+          : 0;
+      element.style.setProperty("--hero-pin", `${pin}px`);
       element.style.setProperty("--hero-drift", `${-progress * 50}px`);
     };
     const schedule = () => {
@@ -72,12 +77,14 @@ function Hero() {
     window.addEventListener("scroll", schedule, { passive: true });
     window.addEventListener("resize", schedule);
     motion.addEventListener("change", schedule);
+    touch.addEventListener("change", schedule);
     update();
     return () => {
       cancelAnimationFrame(frame);
       window.removeEventListener("scroll", schedule);
       window.removeEventListener("resize", schedule);
       motion.removeEventListener("change", schedule);
+      touch.removeEventListener("change", schedule);
     };
   }, []);
   return (
