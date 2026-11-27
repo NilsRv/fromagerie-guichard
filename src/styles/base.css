@@ -43,14 +43,6 @@ html {
   min-height: 100svh;
 }
 
-.page-return-snapshot {
-  position: fixed;
-  z-index: 45;
-  margin: 0;
-  pointer-events: none;
-  background: var(--cream);
-  will-change: transform, opacity;
-}
 button,
 input,
 select,

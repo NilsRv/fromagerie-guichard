@@ -1,1 +1,9 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="32" fill="#513A31"/><text x="32" y="47" font-family="Georgia,serif" font-size="47" text-anchor="middle" fill="#f3d16d">G</text></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <style>
+    path { fill: #513a31; }
+    @media (prefers-color-scheme: dark) {
+      path { fill: #f3f2e9; }
+    }
+  </style>
+  <path d="M555 488Q531 532 489.0 555.0Q447 578 391 578Q329 578 281.0 550.0Q233 522 206.0 470.0Q179 418 179 350Q179 280 206.5 228.0Q234 176 283.0 148.0Q332 120 397 120Q477 120 528.0 162.5Q579 205 595 281H355V388H733V266Q719 193 673.0 131.0Q627 69 554.5 31.5Q482 -6 392 -6Q291 -6 209.5 39.5Q128 85 81.5 166.0Q35 247 35 350Q35 453 81.5 534.5Q128 616 209.5 661.5Q291 707 391 707Q509 707 596.0 649.5Q683 592 716 488Z" transform="translate(2.9173 58.5456) scale(0.075736 -0.075736)"/>
+</svg>

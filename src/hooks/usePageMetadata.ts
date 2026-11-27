@@ -25,10 +25,10 @@ export function usePageMetadata(path: string) {
       links.find(([to]) => to === path)?.[1] ||
       routeTitles[path];
     document.title = name
-      ? `${name} — Fromagerie Guichard, Cachan`
+      ? `${name} · Fromagerie Guichard, Cachan`
       : path === "/"
-        ? "Fromagerie Guichard — Fromages & plateaux à Cachan"
-        : "Page introuvable — Fromagerie Guichard";
+        ? "Fromagerie Guichard · Fromages & plateaux à Cachan"
+        : "Page introuvable · Fromagerie Guichard";
     const descriptions: Record<string, string> = {
       "/": "Fromagerie Guichard à Cachan. Fromages à la coupe, plateaux à partager et épicerie. Retrouvez-nous au 18 rue Guichard.",
       "/plateaux":

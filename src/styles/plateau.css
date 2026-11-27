@@ -33,7 +33,7 @@
 }
 .plateau-image-stage {
   position: relative;
-  background: #423128;
+  background: var(--cream);
   overflow: hidden;
 }
 .plateau-slide > img {

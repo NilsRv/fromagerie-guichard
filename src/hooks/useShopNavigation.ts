@@ -8,104 +8,58 @@ export function useShopNavigation() {
   const activeRoute = useRef(path);
   const scrollPositions = useRef(new Map<string, number>());
   activeRoute.current = path;
-  const clearPageTransition = useRef(() => {});
+  const pageAnimation = useRef<Animation>(null);
+  const showPage = useCallback((destination: string, position: number) => {
+    pageAnimation.current?.cancel();
+    pageAnimation.current = null;
+    flushSync(() => setPath(destination));
+    // Mount first: the new document height must exist before restoring scroll.
+    lenis.current?.resize();
+    lenis.current?.scrollTo(position, { immediate: true });
+    window.scrollTo({ top: position, behavior: "instant" });
+    const main = document.getElementById("main");
+    if (!main || window.matchMedia("(prefers-reduced-motion: reduce)").matches)
+      return;
+    // Only animate opacity: fixed/sticky children retain their positioning.
+    const animation = main.animate([{ opacity: 0.6 }, { opacity: 1 }], {
+      duration: 260,
+      easing: "cubic-bezier(0.2, 0, 0.2, 1)",
+    });
+    pageAnimation.current = animation;
+    animation.onfinish = () => {
+      animation.cancel();
+      if (pageAnimation.current === animation) pageAnimation.current = null;
+    };
+  }, []);
   const navigate = useCallback(
     (to: string) => {
-      scrollPositions.current.set(path, window.scrollY);
-      clearPageTransition.current();
-      if (to === "/") {
-        const scrollPosition = window.scrollY;
-        const reduce = window.matchMedia("(prefers-reduced-motion: reduce)");
-        if (routeName() !== to) {
-          const main = document.getElementById("main");
-          const footer = document.querySelector(".footer");
-          if (!main || !footer) return;
-          const bounds = main.getBoundingClientRect();
-          const footerTop = footer.getBoundingClientRect().top;
-          const outgoing = !reduce.matches
-            ? (main.cloneNode(true) as HTMLElement)
-            : null;
-          if (outgoing) {
-            outgoing.removeAttribute("id");
-            outgoing
-              .querySelectorAll("[id]")
-              .forEach((node) => node.removeAttribute("id"));
-            outgoing.inert = true;
-            outgoing.setAttribute("aria-hidden", "true");
-            outgoing.classList.add("page-return-snapshot");
-            Object.assign(outgoing.style, {
-              top: `${bounds.top}px`,
-              left: `${bounds.left}px`,
-              width: `${bounds.width}px`,
+      if (routeName() === to) {
+        if (to === "/") {
+          const reduce = window.matchMedia("(prefers-reduced-motion: reduce)");
+          if (lenis.current && !reduce.matches)
+            lenis.current.scrollTo(0, {
+              duration: 1.2,
+              easing: (t: number) => 1 - Math.pow(1 - t, 4),
+              lerp: 0,
             });
-            document.body.append(outgoing);
-          }
-          history.pushState({ from: path }, "", to);
-          // Mount the landing before scrolling so there is no page swap at the end.
-          flushSync(() => setPath(to));
-          lenis.current?.resize();
-          const start = Math.min(
-            footerTop < window.innerHeight
-              ? footer.getBoundingClientRect().top + window.scrollY - footerTop
-              : scrollPosition,
-            document.documentElement.scrollHeight - window.innerHeight,
-          );
-          if (lenis.current) lenis.current.scrollTo(start, { immediate: true });
-          else window.scrollTo({ top: start, behavior: "instant" });
-          if (outgoing) {
-            // Both views move together while the outgoing content dissolves.
-            const followScroll = () => {
-              outgoing.style.transform = `translateY(${start - window.scrollY}px)`;
-            };
-            window.addEventListener("scroll", followScroll, { passive: true });
-            const fade = outgoing.animate([{ opacity: 1 }, { opacity: 0 }], {
-              duration: 220,
-              easing: "ease-out",
-              fill: "forwards",
-            });
-            const cleanup = () => {
-              window.removeEventListener("scroll", followScroll);
-              outgoing.remove();
-              fade.cancel();
-              clearPageTransition.current = () => {};
-            };
-            clearPageTransition.current = cleanup;
-            fade.onfinish = cleanup;
-          }
-        }
-        if (lenis.current && !reduce.matches) {
-          lenis.current.scrollTo(0, {
-            duration: 1.2,
-            easing: (t: number) => 1 - Math.pow(1 - t, 4),
-            lerp: 0,
-          });
-        } else {
-          lenis.current?.scrollTo(0, { immediate: true });
-          window.scrollTo({ top: 0, behavior: "instant" });
+          else window.scrollTo({ top: 0, behavior: "instant" });
         }
         return;
       }
-      if (routeName() !== to) {
-        history.pushState({ from: path }, "", to);
-        setPath(to);
-        lenis.current?.scrollTo(0, { immediate: true });
-        window.scrollTo(0, 0);
-      }
+      scrollPositions.current.set(path, window.scrollY);
+      history.pushState({ from: path }, "", to);
+      showPage(to, 0);
+      document.getElementById("main")?.focus({ preventScroll: true });
     },
-    [path],
+    [path, showPage],
   );
   useEffect(() => {
     const previousRestoration = history.scrollRestoration;
     history.scrollRestoration = "manual";
     const pop = () => {
-      clearPageTransition.current();
       scrollPositions.current.set(activeRoute.current, window.scrollY);
       const destination = routeName();
-      flushSync(() => setPath(destination));
-      lenis.current?.resize();
-      const position = scrollPositions.current.get(destination) || 0;
-      lenis.current?.scrollTo(position, { immediate: true });
-      window.scrollTo({ top: position, behavior: "instant" });
+      showPage(destination, scrollPositions.current.get(destination) ?? 0);
     };
     window.addEventListener("popstate", pop);
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -132,12 +86,12 @@ export function useShopNavigation() {
     syncScrollLock();
     return () => {
       scrollLock.disconnect();
-      clearPageTransition.current();
+      pageAnimation.current?.cancel();
       history.scrollRestoration = previousRestoration;
       window.removeEventListener("popstate", pop);
       lenis.current?.destroy();
     };
-  }, []);
+  }, [showPage]);
 
   return { path, navigate };
 }
