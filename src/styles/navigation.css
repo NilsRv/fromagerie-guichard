@@ -224,8 +224,6 @@
     display: contents;
   }
   .floating-cart .cart-button {
-    grid-column: 3;
-    grid-row: 1;
     width: 64px;
     padding: 0;
     gap: 4px;

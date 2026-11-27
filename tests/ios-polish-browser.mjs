@@ -79,18 +79,20 @@ try {
           "Hero does not supply a dark green tint to Safari chrome",
         );
         const checkNavigationAlignment = async () => {
-          const header = await page.locator(".header").boundingBox();
-          const basket = await page.locator(".floating-cart").boundingBox();
+          const { headerTop, basketTop, position } = await page.evaluate(() => {
+            const header = document.querySelector(".header");
+            const basket = document.querySelector(".floating-cart");
+            return {
+              headerTop: header.getBoundingClientRect().top,
+              basketTop: basket.getBoundingClientRect().top,
+              position: getComputedStyle(basket).position,
+            };
+          });
           assert.ok(
-            Math.abs(header.y - basket.y) < 1,
+            Math.abs(headerTop - basketTop) < 1,
             "Basket follows the navbar during scroll and viewport changes",
           );
-          assert.equal(
-            await page
-              .locator(".floating-cart")
-              .evaluate((element) => getComputedStyle(element).position),
-            "sticky",
-          );
+          assert.equal(position, "sticky");
         };
         await checkNavigationAlignment();
         await page.evaluate(() => scrollTo({ top: 450, behavior: "instant" }));
