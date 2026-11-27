@@ -223,10 +223,18 @@
   text-decoration: underline;
   text-underline-offset: 4px;
 }
-.plateau-pickup-note {
-  font-size: 12px;
-  color: var(--muted);
-  margin-top: 24px;
+.plateau-composition .product-address:hover {
+  text-decoration: none;
+}
+.product-address > span {
+  position: relative;
+}
+.product-address > span::after {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  bottom: -4px;
+  border-bottom: 2px dotted currentColor;
 }
 .plateau-more {
   padding-inline: var(--site-gutter);

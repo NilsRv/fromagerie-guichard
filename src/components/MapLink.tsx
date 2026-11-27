@@ -10,7 +10,13 @@ const googleDirections = `https://www.google.com/maps/dir/?${new URLSearchParams
 const appleDirections = `https://maps.apple.com/directions?${new URLSearchParams({ destination: coordinates })}`;
 const wazeDirections = `https://waze.com/ul?${new URLSearchParams({ ll: coordinates, navigate: "yes", utm_source: "fromagerie_guichard" })}`;
 
-export function MapLink({ children }: { children: ReactNode }) {
+export function MapLink({
+  children,
+  className = "boutique-map",
+}: {
+  children: ReactNode;
+  className?: string;
+}) {
   const dialog = useRef<HTMLDialogElement>(null);
   const trigger = useRef<HTMLAnchorElement>(null);
   const titleId = useId();
@@ -47,7 +53,7 @@ export function MapLink({ children }: { children: ReactNode }) {
     <>
       <a
         ref={trigger}
-        className="boutique-map"
+        className={className}
         href={googleMap}
         target="_blank"
         rel="noreferrer"
