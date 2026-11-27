@@ -1,4 +1,3 @@
-import { ExtraPriceNote } from "./ExtraPriceNote";
 import {
   plateauTypes,
   optionLabel,
@@ -279,9 +278,6 @@ function StandardProductPurchaseForm({ product, cart, onAdd }: PurchaseProps) {
           </span>
           <p>Confirmé par téléphone avant préparation.</p>
         </div>
-      )}
-      {configurable && (
-        <ExtraPriceNote product={product} customization={customization} />
       )}
       {!canAdd && (
         <p className="meal-price-note" role="status">

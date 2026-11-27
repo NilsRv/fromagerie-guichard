@@ -314,9 +314,6 @@
     transition: none;
   }
 }
-.meal-price-note[data-inactive] {
-  visibility: hidden;
-}
 .meal-price-note {
   font-size: 12px;
   color: var(--muted);

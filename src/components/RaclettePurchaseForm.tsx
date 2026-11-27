@@ -1,4 +1,3 @@
-import { ExtraPriceNote } from "./ExtraPriceNote";
 import { visibleOptions } from "../../shared/plateau";
 import type { FormEvent } from "react";
 import type { Customization } from "../../shared/domain/types";
@@ -146,7 +145,6 @@ export function RaclettePurchaseForm({
               : "0 portion · 0 g"}
           </p>
         </div>
-        <ExtraPriceNote product={product} customization={preferences} />
         {entries.length > 0 && !canAdd && (
           <p className="meal-price-note" role="status">
             Ajustez votre sélection : une variété est indisponible ou la limite

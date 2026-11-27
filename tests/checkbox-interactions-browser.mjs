@@ -28,8 +28,6 @@ try {
             add.evaluate((e) => e.getBoundingClientRect().top + scrollY);
           const before = await top();
           const rect = await checkbox.boundingBox();
-          const note = page.locator(".meal-price-note[data-inactive]");
-          assert.equal(await note.count(), 1);
           const label = page.locator(".meal-extra").filter({ has: checkbox });
           if (mobile) await label.tap();
           else await label.click();
@@ -41,10 +39,6 @@ try {
           assert.ok(
             Math.abs((await top()) - before) < 1,
             "Unpriced supplement must not move the purchase button",
-          );
-          assert.equal(
-            await page.locator(".meal-price-note[data-inactive]").count(),
-            0,
           );
           assert.equal(
             await checkbox.evaluate((e) => getComputedStyle(e).borderStyle),
