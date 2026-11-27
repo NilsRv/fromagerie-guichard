@@ -308,12 +308,16 @@
   }
 }
 
-/* One basket stays above the navigation and footer. */
+/* Match the navbar's sticky scroll behaviour, including Safari's rubber band.
+   The negative margin overlays its row without adding height to the page. */
 .floating-cart {
-  position: fixed;
+  position: sticky;
   top: var(--nav-top);
-  right: calc(var(--frame-inset) + var(--site-gutter));
+  width: max-content;
   height: var(--nav-height);
+  margin-top: calc(-1 * var(--nav-height));
+  margin-left: auto;
+  margin-right: calc(var(--frame-inset) + var(--site-gutter));
   z-index: 48;
   color: var(--ink);
 }
@@ -323,12 +327,6 @@
 .floating-cart .cart-button:focus-visible {
   outline-color: currentColor;
 }
-@media (max-width: 1100px), (max-width: 1400px) and (pointer: coarse) {
-  .floating-cart {
-    right: calc(var(--frame-inset) + var(--site-gutter));
-  }
-}
-
 @media (max-width: 600px) {
   .header .wordmark > span,
   .header .wordmark strong {

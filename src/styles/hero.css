@@ -6,7 +6,6 @@
   min-height: var(--hero-height);
   overflow: hidden;
   color: var(--cream);
-  background: #3d4232;
 }
 .hero-backdrop {
   position: absolute;

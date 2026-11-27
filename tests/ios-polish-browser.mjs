@@ -71,8 +71,31 @@ try {
             "Sticky product keeps its CTA visible",
           );
         }
+        assert.equal(
+          await page
+            .locator(".hero-scene")
+            .evaluate((element) => getComputedStyle(element).backgroundColor),
+          "rgba(0, 0, 0, 0)",
+          "Hero does not supply a dark green tint to Safari chrome",
+        );
+        const checkNavigationAlignment = async () => {
+          const header = await page.locator(".header").boundingBox();
+          const basket = await page.locator(".floating-cart").boundingBox();
+          assert.ok(
+            Math.abs(header.y - basket.y) < 1,
+            "Basket follows the navbar during scroll and viewport changes",
+          );
+          assert.equal(
+            await page
+              .locator(".floating-cart")
+              .evaluate((element) => getComputedStyle(element).position),
+            "sticky",
+          );
+        };
+        await checkNavigationAlignment();
         await page.evaluate(() => scrollTo({ top: 450, behavior: "instant" }));
         await page.waitForTimeout(100);
+        await checkNavigationAlignment();
         const position = await page.evaluate(() => scrollY);
         const basket = await page.locator(".cart-button").boundingBox();
         await page.touchscreen.tap(
@@ -142,6 +165,19 @@ try {
         assert.ok(
           Math.abs((await page.evaluate(() => scrollY)) - position) < 1,
           "Closing preserves the page position",
+        );
+        await checkNavigationAlignment();
+        await page.setViewportSize({ width, height: height + 80 });
+        await checkNavigationAlignment();
+        await page.evaluate(() => scrollTo({ top: 0, behavior: "instant" }));
+        await checkNavigationAlignment();
+        await page.setViewportSize({ width, height });
+        await page.evaluate(() =>
+          document.documentElement.style.setProperty("--nav-top", "24px"),
+        );
+        await checkNavigationAlignment();
+        await page.evaluate(() =>
+          document.documentElement.style.removeProperty("--nav-top"),
         );
         assert.ok(
           (await page.locator(".footer").boundingBox()).height >= height,
