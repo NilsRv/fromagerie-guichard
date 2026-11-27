@@ -51,6 +51,8 @@ try {
           const photo = document.querySelector(".hero-backdrop");
           const actions = document.querySelector(".hero-scene-links");
           return {
+            nativeScroll: CSS.supports("animation-timeline", "scroll(root)"),
+            transform: getComputedStyle(scene).transform,
             position: getComputedStyle(scene).position,
             top: scene.getBoundingClientRect().top,
             bottom: scene.getBoundingClientRect().bottom,
@@ -61,8 +63,13 @@ try {
         });
         assert.equal(
           hero.position,
-          "relative",
-          "Touch hero stays in normal document flow for Safari toolbar transparency",
+          hero.nativeScroll ? "relative" : "sticky",
+          "Use native scroll timelines, with sticky fallback for older browsers",
+        );
+        assert.equal(
+          hero.transform,
+          "none",
+          "No viewport-sized transformed layer that Safari can clip",
         );
         assert.ok(
           hero.bottom >= height - 1,
@@ -82,29 +89,42 @@ try {
             hero.actionsBottom <= height + 1,
             "Hero actions stay above browser controls",
           );
-        await page.evaluate(() => scrollTo({ top: 100, behavior: "instant" }));
-        await page.waitForTimeout(100);
-        const heroMotion = await page
-          .locator(".hero-scene")
-          .evaluate((element) => ({
-            top: element.getBoundingClientRect().top,
-            pin: parseFloat(element.style.getPropertyValue("--hero-pin")),
-            drift: parseFloat(element.style.getPropertyValue("--hero-drift")),
-          }));
-        assert.ok(
-          Math.abs(heroMotion.top - hero.top) < 1,
-          "Touch hero retains the pinned animation while scrolling",
-        );
-        assert.ok(
-          heroMotion.pin > 0 && heroMotion.drift < 0,
-          "Hero pin and image parallax remain active on iOS",
-        );
-        assert.ok(
-          (await page.locator(".selection").boundingBox()).y >= height - 1,
-          "The next cream section stays below the screen during the initial hero scroll",
-        );
-        await page.evaluate(() => scrollTo({ top: 0, behavior: "instant" }));
-        await page.waitForTimeout(100);
+        for (const offset of [100, 260, 40, 360, 0]) {
+          const state = await page.evaluate(async (offset) => {
+            window.scrollTo({ top: offset, behavior: "instant" });
+            await new Promise((resolve) =>
+              requestAnimationFrame(() => requestAnimationFrame(resolve)),
+            );
+            const scene = document.querySelector(".hero-scene");
+            const photo = document.querySelector(".hero-backdrop");
+            return {
+              top: scene.getBoundingClientRect().top,
+              drift: new DOMMatrixReadOnly(getComputedStyle(photo).transform)
+                .m42,
+              jsPin: scene.style.getPropertyValue("--hero-pin"),
+              scroll: scrollY,
+            };
+          }, offset);
+          assert.ok(
+            Math.abs(state.top - hero.top) < 2,
+            `Hero stays anchored after a rapid scroll to ${offset}px`,
+          );
+          assert.equal(
+            state.jsPin,
+            "",
+            "No JavaScript translation of the whole hero",
+          );
+          if (offset > 0 && hero.nativeScroll)
+            assert.ok(
+              state.drift < 0,
+              "Browser-driven photo parallax stays active",
+            );
+          if (offset === 100)
+            assert.ok(
+              (await page.locator(".selection").boundingBox()).y >= height - 1,
+              "The next cream section stays below the screen during the initial hero scroll",
+            );
+        }
         const sticky = await page
           .locator(".selection-panel")
           .first()

@@ -214,17 +214,12 @@
   }
 }
 
-/* Keep the photo in normal flow beneath Safari's floating controls.
-   On touch, scroll-driven translation reproduces the pinned hero animation. */
+/* Full-height touch hero; actions stay clear of Safari's browser controls. */
 @media (hover: none) and (pointer: coarse) {
   .hero-stage {
     --hero-height: calc(100lvh + env(safe-area-inset-bottom, 0px));
-    height: auto;
-    margin-bottom: 0;
   }
   .hero-stage .hero-scene {
-    position: relative;
-    top: auto;
     height: auto;
     align-items: start;
   }
@@ -232,21 +227,47 @@
     min-height: calc(100svh - var(--nav-height) - var(--nav-top));
   }
   .hero-stage .hero-backdrop {
-    transform: none;
     will-change: auto;
   }
 }
 @media (hover: none) and (pointer: coarse) and (prefers-reduced-motion: no-preference) {
   .hero-stage {
     --hero-hold: clamp(160px, 25svh, 240px);
+    height: auto;
     padding-bottom: calc(var(--hero-height) + var(--hero-hold));
     margin-bottom: calc(-1 * var(--hero-height));
   }
-  .hero-stage .hero-scene {
-    transform: translateY(var(--hero-pin, 0px));
+  /* Animate the relative inset, not a transformed viewport-sized layer:
+     Safari must keep painting the photograph beneath its floating toolbar. */
+  @supports (animation-timeline: scroll(root)) {
+    .hero-stage .hero-scene {
+      position: relative;
+      top: auto;
+      animation: hero-touch-pin linear both;
+      animation-timeline: scroll(root);
+      animation-range: 0px calc(var(--hero-height) + var(--hero-hold));
+    }
+    .hero-stage .hero-backdrop {
+      animation: hero-touch-parallax linear both;
+      animation-timeline: scroll(root);
+      animation-range: 0px var(--hero-height);
+    }
   }
-  .hero-stage .hero-backdrop {
-    transform: translateY(var(--hero-drift, 0px)) scale(1.14);
+}
+@keyframes hero-touch-pin {
+  from {
+    top: 0;
+  }
+  to {
+    top: calc(var(--hero-height) + var(--hero-hold));
+  }
+}
+@keyframes hero-touch-parallax {
+  from {
+    transform: translateY(0) scale(1.14);
+  }
+  to {
+    transform: translateY(-50px) scale(1.14);
   }
 }
 
