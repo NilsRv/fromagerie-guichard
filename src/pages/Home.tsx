@@ -51,20 +51,19 @@ function Hero() {
     if (!element?.parentElement) return;
     const stage = element.parentElement;
     const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
-    // Scroll timelines own the touch animation; keep JS for the fallback.
-    if (
-      matchMedia("(hover: none) and (pointer: coarse)").matches &&
-      CSS.supports("animation-timeline", "scroll(root)")
-    )
-      return;
     let frame = 0;
     const update = () => {
       frame = 0;
       const top = parseFloat(getComputedStyle(element).top) || 0;
-      const distance = Math.max(0, top - stage.getBoundingClientRect().top);
       const progress = motion.matches
         ? 0
-        : Math.min(1, distance / element.offsetHeight);
+        : Math.min(
+            1,
+            Math.max(
+              0,
+              (top - stage.getBoundingClientRect().top) / element.offsetHeight,
+            ),
+          );
       element.style.setProperty("--hero-drift", `${-progress * 50}px`);
     };
     const schedule = () => {
